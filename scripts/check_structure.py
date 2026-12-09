@@ -307,7 +307,7 @@ def main():
     if os.path.isfile(prompt_p):
         pt = rd(prompt_p)
         check('提示词含 00/01/02/06 正文',
-              all(body('references/' + r) in pt for r in ['01-教案生成要求.md', '02-教学设计细则.md', '06-课件修改与排版.md']))
+              all(body('references/' + r) in pt for r in ['00-入口路由.md', '01-教案生成要求.md', '02-教学设计细则.md', '06-课件修改与排版.md']))
     else:
         check('提示词生成物存在', False, prompt_p)
     check('教学研究参考.md＝03',
