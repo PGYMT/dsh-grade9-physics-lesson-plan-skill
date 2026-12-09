@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """check_structure.py — 教案技能结构一致性校验（v1.3，2026-10-27）。
 
-校验十二类：
+校验十四类：
   1. 版本号单源：唯一真源是 SKILL.md frontmatter；其余 12 处版本头由 scripts/inject_version.py 注入，
      不允许有占位符残留或与真源不一致（报文件与行）。
   2. 脚本名单三处一致：check_deps.py 的 WS_SCRIPTS＋SKILL_SCRIPTS、references/04 的脚本表与校验清单、scripts/dist/ 文件。
@@ -412,6 +412,21 @@ def main():
     check('触发锚点齐全', not missing_anchor, miss_txt)
     check('负边界「不用于」在描述内', '不用于' in desc)
     check('描述不夹脚本名或 references/ 路径', ('.py' not in desc) and ('references/' not in desc))
+
+    print('== 13. 触发表覆盖 01—07 ==')
+    t00 = rd(os.path.join(SKILL_DIR, 'references', '00-入口路由.md'))
+    sec03 = t00.split('### 0.3 触发表', 1)[1].split('## 1.', 1)[0] if '### 0.3 触发表' in t00 else ''
+    miss_tab = [k for k in ['01', '02', '03', '04', '05', '06', '07'] if (k + ' §') not in sec03 and (k + '（') not in sec03 and k not in sec03]
+    check('01—07 都在触发表里', not miss_tab, '缺：' + ','.join(miss_tab))
+
+    print('== 14. 三档标记（约束类 >= 50 处）==')
+    tiers = 0
+    for rel in ['SKILL.md', 'references/01-教案生成要求.md', 'references/02-教学设计细则.md']:
+        txt = rd(os.path.join(SKILL_DIR, rel))
+        tiers += txt.count('档位：【')
+        for tag in ['【硬】', '【默认】', '【示例】']:
+            tiers += txt.count(tag)
+    check('三档标记 >= 50 处', tiers >= 50, '当前 %d 处' % tiers)
 
     bad = [n for n, ok, _ in RESULTS if not ok]
     print('')
