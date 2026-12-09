@@ -18,7 +18,7 @@
 
 正文达标底线（即维度文件第 1 关第 5 条的机械线）：去掉头部引用块与首个标题后，教案/课件/练习/导学案
 非空白字符 >= 400、板书参考 >= 100，且命中至少 1 个内容标记。机械线只判「有没有可读正文」，
-判不了内容对应与科学性，也判不了分数打得对不对——那几项由人按 references/07 判。
+判不了内容对应与科学性，也判不了分数打得对不对——那几项由人按 references/07 §3.2—§3.4 判。
 
 提示项 5 项（不影响退出码）：失败站点条数、缺口表是否已更新、各类候选/可用、正文未达底线的文件清单、有效数。
 退出码：0=全绿；1=有失败项。
@@ -413,7 +413,7 @@ def main():
     bad7 = list(jbad)
     if find_block(blocks, JUDGE_BLOCK) is None:
         if find_block(blocks, LEGACY_JUDGE_BLOCK) is not None:
-            bad7.append('检测到旧「%s」块，未升级为「逐份判定」；请按 07 §2.2–2.5 分类型打分、按 07 §6 九字段格式改写（迁移步骤见 references/04 §3）' % LEGACY_JUDGE_BLOCK)
+            bad7.append('检测到旧「%s」块，未升级为「逐份判定」；请按 07 §3.3 分类型打分、按 07 §3.7 九字段格式改写（迁移步骤见 references/04 §3）' % LEGACY_JUDGE_BLOCK)
         else:
             bad7.append('缺「逐份判定」块')
     for t in COUNT_TYPES:

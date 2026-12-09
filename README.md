@@ -1,6 +1,6 @@
 # dsh-grade9-physics-lesson-plan-skill
 
-> 版本：v9.5.2
+> 版本：v9.6.0
 
 九年级物理教案生成 Skill，基于希沃白板 `.enbx` 或类似课件生成/修改教案。本仓库是技能文件的**权威源**（`SKILL.md` + `references/01–07` + 本说明）；运行入口 `~/.dsh/skills/generate-9th-grade-physics-lesson-plan` 是指向本仓库本地克隆的软链。
 
@@ -30,11 +30,11 @@
 ├── references/
 │   ├── 01-教案生成要求.md       # 教学内容主体（角色、交付形式、教案结构、需求 1–9、备课调研）
 │   ├── 02-教学设计细则.md       # 教学语言红线、板书规格、标注体系、目标精简、教案自检清单
-│   ├── 03-教学研究参考.md       # 关键观点与文献（按需求号）+ 分时段附录
+│   ├── 03-教学研究参考.md       # 文献清单（一句话观点＋链接）
 │   ├── 04-技能维护规范.md       # 文件构成、命名、同步、版本、脚本、变更记录
 │   ├── 05-教学资源网站.md       # 教学资源取件手册（0–9 章，站点唯一权威）
 │   ├── 06-课件修改与排版.md     # 课件（.enbx）修改与排版的执行口径
-│   └── 07-网络资源参考价值评价维度.md # 备课调研判定口径（门槛＋有效性打分）
+│   └── 07-备课调研.md          # 调研流程＋资源判定与打分（原 07 并入 §3）
 ├── DEPENDENCIES.md             # 依赖清单与自举说明
 ├── scripts/                    # check_deps/check_structure/check_research/check_lesson + tests/ 负样本 + dist/ 分发副本
 └── README.md                   # 本说明
@@ -54,7 +54,9 @@
 
 ## 版本记录
 
-完整变更记录见 references/04-技能维护规范.md §6。高层里程碑：
+完整变更记录见仓库根 CHANGELOG.md（04 §6 只留指针）。高层里程碑：
+
+- v9.6.0：精简批 1（结构）——07 资源评价维度并入调研，合成 07-备课调研.md（08 号停用、全仓 08→07）；03 压成文献清单（分时段学情移入 02 §7）；06 九步与 01 需求 7/8 改指针；校验上限随合并调整。
 
 - v8.18.1：第二批收尾——v9 改为显式参数并新增 --help/--dry-run，check_deps 支持 JIAOAN_WORKSPACE/WSL_WINDOWS_ROOT/DSH_HOME 与 PowerShell 自动查找，05 标题去重，03 练习课命名统一，02/01/SKILL 课时长度与 Markdown-only 例外写清，07 补板书关键维，04 补 lint/selftest 命令与 plan --update 口径，README/04 补 check_lesson 9 失败项。
 

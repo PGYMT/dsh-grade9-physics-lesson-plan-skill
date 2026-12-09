@@ -26,7 +26,7 @@ import simple_yaml  # noqa: E402
 DATA = os.path.join(SKILL_DIR, 'references', 'data')
 TARGETS = {
     '05': os.path.join(SKILL_DIR, 'references', '05-教学资源网站.md'),
-    '07': os.path.join(SKILL_DIR, 'references', '07-网络资源参考价值评价维度.md'),
+    '07': os.path.join(SKILL_DIR, 'references', '07-备课调研.md'),
 }
 MARK = '由 scripts/render_manuals.py 生成，勿手改'
 BEGIN = '<!-- BEGIN:%s ' + MARK + ' -->'
