@@ -14,7 +14,7 @@
   7. 正文中的「文件 §节号」交叉引用目标存在；跳过 04 变更记录与 README 版本记录。
   8. references/04 §1 配套脚本表与实际脚本文件一一对应（不多列、不漏列）。
   9. 顶部目录与正文标题一一对应。
- 10. 开读字数上限：开读三份合计 ≤56KB，01 ≤21KB、02 ≤23KB。
+ 10. 开读字数上限：开读两份合计 ≤40KB，01 ≤21KB、02 ≤23KB。
  11. references/*.md 全部登记在 references/04 §1「文件构成」表。
  12. 技能描述：SKILL.md frontmatter 的 description 1—480 字符（DSH 技能目录每条只显示 500），
      触发锚点齐全、含「不用于」负边界、不夹脚本名或 references/ 路径。
@@ -213,14 +213,15 @@ def doc_table_names():
     return out
 
 
-READ_BUDGET = 56 * 1024
+READ_BUDGET = 40 * 1024
 # DSH 技能目录里每条描述最多显示 500 字符（截到 497 再加 ...），这里留 17 字余量。
 DESC_MAX = 480
 # 开读＝技能一启动就要读完的三份；01/02 是写正文、交稿时才按节查的工具书，不计开读。
-READ_PATH = ['SKILL.md', 'references/00-入口路由.md', 'references/07-备课调研.md']
+READ_PATH = ['SKILL.md', 'references/00-入口路由.md']
 # 工具书单份上限，防止它们悄悄变胖。
 FILE_CAP = {'references/01-教案生成要求.md': 21 * 1024,
-            'references/02-教学设计细则.md': 23 * 1024}
+            'references/02-教学设计细则.md': 23 * 1024,
+            'references/07-备课调研.md': 25 * 1024}
 TOC_MARK = '**目录**：'
 
 
@@ -382,7 +383,7 @@ def main():
         check('目录与标题一致 ' + os.path.basename(rel), toc == hs,
               '目录 %d 条 / 标题 %d 条' % (len(toc), len(hs)))
 
-    print('== 10. 开读字数上限（开读三份 <= 56KB，01/02 各 <= 21KB）==')
+    print('== 10. 开读字数上限（开读两份 <= 40KB；02 <= 23KB、07 <= 25KB）==')
     total = 0
     detail = []
     for rel in READ_PATH:
@@ -392,7 +393,7 @@ def main():
             continue
         total += n
         detail.append('%s=%dB' % (os.path.basename(rel), n))
-    check('开读路径合计 <= 56KB', 0 < total <= READ_BUDGET, '; '.join(detail) + ' 合计=%dB' % total)
+    check('开读路径合计 <= 40KB', 0 < total <= READ_BUDGET, '; '.join(detail) + ' 合计=%dB' % total)
     for rel, cap in sorted(FILE_CAP.items()):
         n = read_bytes(rel)
         check('单份上限 %dKB %s' % (cap // 1024, os.path.basename(rel)), 0 < n <= cap,
