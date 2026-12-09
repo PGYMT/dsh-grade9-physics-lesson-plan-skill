@@ -3,7 +3,7 @@
 """check_structure.py — 教案技能结构一致性校验（v1.3，2026-10-27）。
 
 校验十四类：
-  1. 版本号单源：唯一真源是 SKILL.md frontmatter；其余 12 处版本头由 scripts/inject_version.py 注入，
+  1. 版本号单源：唯一真源是 SKILL.md frontmatter；其余 11 处版本头由 scripts/inject_version.py 注入，
      不允许有占位符残留或与真源不一致（报文件与行）。
   2. 脚本名单三处一致：check_deps.py 的 WS_SCRIPTS＋SKILL_SCRIPTS、references/04 的脚本表与校验清单、scripts/dist/ 文件。
   3. SKILL.md §5 索引表指向的文件都存在。
@@ -105,7 +105,7 @@ def body(rel):
 
 
 def cross_files():
-    """SKILL + references/ 自动发现的各文件 + README/DEPENDENCIES；键为 00–09 等短名。"""
+    """SKILL + references/ 自动发现的各文件 + README/DEPENDENCIES；键为 00–07 等短名。"""
     d = {'SKILL': 'SKILL.md'}
     for n in REFS:
         d[n[:2]] = 'references/' + n
