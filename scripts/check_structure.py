@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """check_structure.py — 教案技能结构一致性校验（v1.3，2026-10-27）。
 
-校验十一类：
+校验十二类：
   1. 版本号单源：唯一真源是 SKILL.md frontmatter；其余 12 处版本头由 scripts/inject_version.py 注入，
      不允许有占位符残留或与真源不一致（报文件与行）。
   2. 脚本名单三处一致：check_deps.py 的 WS_SCRIPTS＋SKILL_SCRIPTS、references/04 的脚本表与校验清单、scripts/dist/ 文件。
@@ -16,6 +16,8 @@
   9. 顶部目录与正文标题一一对应。
  10. 开读字数上限：开读三份合计 ≤45KB，01/02 各 ≤21KB。
  11. references/*.md 全部登记在 references/04 §1「文件构成」表。
+ 12. 技能描述：SKILL.md frontmatter 的 description 1—480 字符（DSH 技能目录每条只显示 500），
+     触发锚点齐全、含「不用于」负边界、不夹脚本名或 references/ 路径。
 
 用法：
   python3 scripts/check_structure.py [--workspace DIR]
@@ -56,6 +58,14 @@ def check(name, ok, detail=''):
 def rd(p):
     with open(p, encoding='utf-8') as f:
         return f.read()
+
+
+def skill_description():
+    """读 SKILL.md frontmatter 的 description——模型在技能目录里唯一的触发依据。"""
+    text = rd(os.path.join(SKILL_DIR, 'SKILL.md'))
+    head = text.split('\n---', 1)[0] if text.startswith('---') else ''
+    m = re.search(r'(?m)^description:\s*(.+)$', head)
+    return m.group(1).strip() if m else ''
 
 
 def load_scripts():
@@ -204,6 +214,8 @@ def doc_table_names():
 
 
 READ_BUDGET = 45 * 1024
+# DSH 技能目录里每条描述最多显示 500 字符（截到 497 再加 ...），这里留 17 字余量。
+DESC_MAX = 480
 # 开读＝技能一启动就要读完的三份；01/02 是写正文、交稿时才按节查的工具书，不计开读。
 READ_PATH = ['SKILL.md', 'references/00-入口路由.md', 'references/08-备课调研.md']
 # 工具书单份上限，防止它们悄悄变胖。
@@ -389,6 +401,16 @@ def main():
     listed_docs = doc_table_names()
     miss_docs = sorted(n for n in REFS if n not in listed_docs)
     check('references/*.md 全部登记在 04 §1', not miss_docs, '; '.join(miss_docs))
+
+    print('== 12. 技能描述：长度、触发锚点、负边界（DSH 目录每条只显示 500 字符）==')
+    desc = skill_description()
+    anchors = ['备', '重写', '改', '审校', '挑错', '加页', '详案', '逐字稿', '不用于']
+    missing_anchor = [a for a in anchors if a not in desc]
+    miss_txt = ('缺：' + '、'.join(missing_anchor)) if missing_anchor else ''
+    check('描述 1—%d 字符' % DESC_MAX, 0 < len(desc) <= DESC_MAX, '当前 %d 字符' % len(desc))
+    check('触发锚点齐全', not missing_anchor, miss_txt)
+    check('负边界「不用于」在描述内', '不用于' in desc)
+    check('描述不夹脚本名或 references/ 路径', ('.py' not in desc) and ('references/' not in desc))
 
     bad = [n for n, ok, _ in RESULTS if not ok]
     print('')

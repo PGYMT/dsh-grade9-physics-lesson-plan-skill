@@ -1,13 +1,13 @@
 ---
 name: generate-9th-grade-physics-lesson-plan
-version: 9.5.1
+version: 9.5.2
 license: CC-BY-4.0
-description: Use when asked to generate or revise a Grade 9 physics lesson plan (九年级物理教案) from a Seewo .enbx, per the saved 教案生成要求, or to add pages to an .enbx (改课件/加页). Defaults to 40 min/period; outputs only the 详案/逐字稿 (Markdown + Word) for new and practice lessons. Research-first via the 教学资源取件手册, routes by entry (references/00-入口路由.md), runs check_contract.py + check_consistency.py + check_research.py + check_lesson.py before delivery; can add native-text pages (click-to-reveal answers) to an .enbx copy, original untouched. Not for 'how do I use this skill'.
+description: Use for 九年级物理（人教版）教案：生成、重写、修改、审校一节课或一章的详案与逐字稿（Grade 9 physics lesson plan），新授课/练习课/公开课都算；给希沃 .enbx 课件加页或改课件；说「按教案生成要求做」也算。真实说法都应触发——「帮我备 15.2」「重写 15.4 和 15.5 教案」「按这份 ppt 重写 15.3」「改教案，我继续挑错」「把这段导入改自然点」「17.4 按两课时拆开写」「这张课件加一页当堂练习」。只给课题、手上没有课件也照做。默认 40 分钟一课时，产出详案＋逐字稿（Markdown＋Word）；先查本地素材与网络参考再动笔；改课件只改副本，原件逐字节不动。不用于：只问物理概念、只把文件转成 Word、问本技能怎么用、组卷。
 ---
 
 # 九年级物理教案生成技能
 
-> 版本：v9.5.1
+> 版本：v9.5.2
 > 本文件只是入口：触发、确认、流程、硬约束、索引。详细要求按第 5 节读取 references/，不要凭记忆生成。
 > 先读 references/00-入口路由.md：判入口、走主干、看失败分支都在那儿。
 
@@ -20,6 +20,16 @@ description: Use when asked to generate or revise a Grade 9 physics lesson plan 
 - 用户要求给现有 .enbx 课件加页/插练习页/改课件（如“加当堂练习页”“做原生页版”）。
 
 不触发（按普通问题回答）：只讨论物理概念、只写普通文档；没有课件也没有课时信息；只询问本技能怎么用或怎么安装、不生成也不改稿。
+
+判不准入口时照下表，不要停下来问：
+
+| 老师这么说 | 入口 / 动作 |
+|---|---|
+| 「帮我备 15.2」「写一节 15.2 的详案」 | A 只有课题（00 §2） |
+| 「按这份 ppt 重写 15.3」「照课件写详案」 | B 有原件（00 §3） |
+| 「改教案，我继续挑错」「把这段导入改自然点」 | C 改已有稿（00 §4） |
+| 「给课件加一页当堂练习」「做原生页版」 | 改课件分支（06 §4） |
+| 「11.1 是按几课时排的」 | 只回答，不启动流程（00 §0.2） |
 
 ## 2. 开工前先确认（先读档案，只问与档案不同的项）
 
