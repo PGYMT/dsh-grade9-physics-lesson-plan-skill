@@ -24,6 +24,16 @@ import sys
 import tempfile
 import zipfile
 
+# Windows 控制台可能是 GBK，测试名里的 ⑪ 等字符会触发 UnicodeEncodeError。
+# 只放宽输出错误处理，不改测试判定。
+if os.name == "nt":
+    for _stream in (sys.stdout, sys.stderr):
+        if hasattr(_stream, "reconfigure"):
+            try:
+                _stream.reconfigure(errors="backslashreplace")
+            except Exception:
+                pass
+
 BT = chr(96)
 NL = chr(10)
 HERE = os.path.dirname(os.path.abspath(__file__))
