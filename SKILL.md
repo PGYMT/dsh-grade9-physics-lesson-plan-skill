@@ -73,7 +73,7 @@ description: Use for 九年级物理（人教版）教案：生成、重写、�
    2.5 取件落地：能直抓的存 教学/网络资源/ 对应目录（原件优先；快照存 md文件/，写明来源链接＋抓取日期＋获取程度）；先按「同一课题 docx＋md 算 1 份」归并，再算 sha256 前 16 位去重；写盘前先跑 organize.py plan --dest。
    2.6 质量判断：先过可用性门槛（5 条＋正文底线），再按 07 §3.3 分类型打分（甲/乙/丙）；有效数（甲＋乙）低于下限 → 生成《人工取件清单》请你获取；其余继续。
    2.7 出七维度借鉴清单（各条带来源链接＋抓取日期＋采用/规避）与「分课时安排表」，**先出安排表、后出摘要**；摘要按 07 §5 规格落盘。
-   2.8 跑调研校验：python3 ~/.dsh/skills/generate-9th-grade-physics-lesson-plan/scripts/check_research.py --workspace "<工作区>" --chapter "<章节>" --section "<节号+节名>" --summary "<摘要路径>"；把输出连同 2.7 的摘要一起给用户确认；**确认之后才进第 5 步**——摘要没过目就动笔，方向错了整篇要重写。
+   2.8 跑调研校验：python ~/.dsh/skills/generate-9th-grade-physics-lesson-plan/scripts/check_research.py --workspace "<工作区>" --chapter "<章节>" --section "<节号+节名>" --summary "<摘要路径>"；把输出连同 2.7 的摘要一起给用户确认；**确认之后才进第 5 步**——摘要没过目就动笔，方向错了整篇要重写。
    2.9 写完详案后（交付前）再跑一次：同一脚本加 --lesson "<详案.md>"，判「九、参考资料」可溯源。
    仅当用户明确不允许联网或网络确实不可用时才可跳过（2.2–2.8），并在教案「九、参考资料」注明「本次未做网络调研＋原因」。
 3. **写课程契约**：`<详案名>.lesson.json`，六组字段见 00 §6.1；判不出结构先用默认骨架（00 §6.2）并标 `draft: true`；写前跑 check_contract.py（10 项）。
@@ -136,8 +136,8 @@ description: Use for 九年级物理（人教版）教案：生成、重写、�
 改动前先读 references/04-技能维护规范.md；按 references/04 §5 的联动判断清单，先比对权威源与本地备份。
 - **改前先做通用性检查**：把准备写进技能的每条判据拿出来问三句——换个课时还成立吗？换个实验条件（仅多媒体／教师演示）还成立吗？是不是只能靠数字（几分钟、几行、几秒）才说得清？三句有一句不过，这条就降级为示例、或写成本节课的做法，不进通用规则；结论写进本次改动说明。
 
-- 权威源（唯一手改处）：/root/skill-repos/g9-physics，工作区外，写入需要一次放行。
-- 运行入口：~/.dsh/skills/generate-9th-grade-physics-lesson-plan，是指向权威源的软链，勿直接改。
+- 权威源（唯一手改处）：D:/dsh-workspace/skill-repos/g9-physics，工作区外，写入需要一次放行。
+- 运行入口：~/.dsh/skills/generate-9th-grade-physics-lesson-plan，Windows 下是指向权威源的目录联接（Linux/WSL 为软链），勿直接改。
 - DSH 仓库 .agents/skills/ 下的旧副本已移除，别再往那儿放。
 - 改完按 04 校验，并跑 sync_checklist.py 与 skill_link.py verify。
 - 课件修改脚本在 工具与方案/教程与脚本/（build_enbx_native_pages.py、enbx_verify2.ps1、enbx_shot_ocr.py、expected_pages.json、extract_enbx.py、extract_video_frames.py），索引见 06 §7。

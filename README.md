@@ -2,7 +2,7 @@
 
 > 版本：v9.6.1
 
-九年级物理教案生成 Skill，基于希沃白板 `.enbx` 或类似课件生成/修改教案。本仓库是技能文件的**权威源**（`SKILL.md` + `references/01–07` + 本说明）；运行入口 `~/.dsh/skills/generate-9th-grade-physics-lesson-plan` 是指向本仓库本地克隆的软链。
+九年级物理教案生成 Skill，基于希沃白板 `.enbx` 或类似课件生成/修改教案。本仓库是技能文件的**权威源**（`SKILL.md` + `references/01–07` + 本说明）；运行入口 `~/.dsh/skills/generate-9th-grade-physics-lesson-plan` 在 Windows 下是指向本仓库本地克隆的目录联接（Linux/WSL 为软链）。
 
 ## 功能特点
 
@@ -18,7 +18,7 @@
 
 ## 使用方法
 
-1. 克隆到 `/root/skill-repos/g9-physics`，再用整理技能的 `scripts/skill_link.py link` 把 `~/.dsh/skills/generate-9th-grade-physics-lesson-plan` 建成指向它的软链（不要再放项目级副本，项目级会抢优先级）。
+1. 克隆到 `D:/dsh-workspace/skill-repos/g9-physics`，再用整理技能的 `scripts/skill_link.py link` 把 `~/.dsh/skills/generate-9th-grade-physics-lesson-plan` 建成指向它的目录联接（Windows；Linux/WSL 为软链；不要再放项目级副本，项目级会抢优先级）。
 2. 向 Agent 提供 `.enbx` 课件路径或说明课时信息。
 3. Agent 加载 `SKILL.md`（入口），按其索引按需读取 `references/`，默认输出详案 Word + Markdown。
 
@@ -43,13 +43,13 @@
 ## 维护
 
 - 只改本仓库；改前先打 tag（pre-v<版本>-<批次>）当备份，改后跑：
-  - `python3 /root/.dsh/skills/auto-organize-work-files/scripts/skill_link.py verify`
-  - `python3 /root/.dsh/skills/auto-organize-work-files/scripts/sync_checklist.py --apply`
-  - `python3 scripts/check_structure.py`
-  - `python3 scripts/tests/run_tests.py`
-  - 重新生成工作区生成物：`python3 "/root/dsh-workspace/DSH工作台/工具与方案/教程与脚本/build_lesson_prompt.py"`
+  - `python ~/.dsh/skills/auto-organize-work-files/scripts/skill_link.py verify`
+  - `python ~/.dsh/skills/auto-organize-work-files/scripts/sync_checklist.py --apply`
+  - `python scripts/check_structure.py`
+  - `python scripts/tests/run_tests.py`
+  - 重新生成工作区生成物：`python "D:/dsh-workspace/DSH工作台/工具与方案/教程与脚本/build_lesson_prompt.py"`
   - 课件修改脚本在 `工具与方案/教程与脚本/`（build_enbx_native_pages.py、enbx_verify2.ps1、enbx_shot_ocr.py、expected_pages.json、extract_video_frames.py）
-  - 依赖自检与分发同步：`python3 scripts/check_deps.py --sync-dist`
+  - 依赖自检与分发同步：`python scripts/check_deps.py --workspace "D:/dsh-workspace/DSH工作台" --sync-dist`
 - 详细流程见 `references/04-技能维护规范.md`；与整理技能的分工见其中的第 5 节。
 
 ## 版本记录

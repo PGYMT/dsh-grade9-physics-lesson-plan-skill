@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 # 从技能 references 的 01/02 拼装工作区可复制提示词（唯一生成物，勿手工改）。
-# 版本：v2.6（2026-12-09）  用法：python3 build_lesson_prompt.py
+# 版本：v2.6（2026-12-09）  用法：python build_lesson_prompt.py
 # v2.5：提示词正文在 01/02/06 之前并入 references/00-入口路由.md（先定入口再走主干）。
 # 技能版本号从 SKILL.md frontmatter 自动读取，禁止在本脚本内写死。
 import os, re, sys
 NL = chr(10)
 HERE = os.path.dirname(os.path.abspath(__file__))
 WS = os.path.abspath(os.path.join(HERE, '..', '..'))
-DEFAULT_SKILL = '/root/skill-repos/g9-physics'
+DEFAULT_SKILL = 'D:/dsh-workspace/skill-repos/g9-physics'
 
 
 def usage():
-    print('用法：python3 build_lesson_prompt.py [--skill-dir <技能仓库>]')
-    print('技能仓库按 --skill-dir、环境变量 JIAOAN_SKILL_DIR、运行入口软链、默认路径依次回退。')
+    print('用法：python build_lesson_prompt.py [--skill-dir <技能仓库>]')
+    print('技能仓库按 --skill-dir、环境变量 JIAOAN_SKILL_DIR、运行入口（目录联接/软链）、默认路径依次回退。')
 
 
 def resolve_skill(argv):
@@ -47,7 +47,7 @@ def skill_version():
     return m.group(1) if m else "unknown"
 def copy_verbatim(rel, out):
     data = rd(os.path.join(SKILL, rel)) + NL
-    open(out, 'w', encoding='utf-8').write(data)
+    open(out, 'w', encoding='utf-8', newline='\n').write(data)
     return out
 
 def body(rel):
@@ -77,7 +77,7 @@ body_txt = ("## 入口路由（先看这里）" + NL + NL + body("references/00-
              + body("references/02-教学设计细则.md") + NL + NL
              + "## 附录：课件修改与排版要求" + NL + NL
              + body("references/06-课件修改与排版.md"))
-open(OUT, "w", encoding="utf-8").write(NL.join(head) + NL + body_txt + NL)
+open(OUT, "w", encoding="utf-8", newline="\n").write(NL.join(head) + NL + body_txt + NL)
 print("OK", OUT, os.path.getsize(OUT), "skill v" + ver)
 for rel, out in [("references/03-教学研究参考.md", OUT_REF),
                  ("references/05-教学资源网站.md", OUT_IDX)]:

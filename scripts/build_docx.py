@@ -21,18 +21,18 @@ StudentReply 样式（楷体、灰色）。
    传 --contract 时一并跑契约↔正文一致校验（同样只提示）。
 
 用法（与合并前的 v9 完全一致的旧接口）：
-  python3 build_docx.py <a.md> [b.md…]          # 只处理显式给出的 md
-  python3 build_docx.py --dir <md目录>           # 目录下全部 *详案.md
-  python3 build_docx.py --all                    # 默认第十五章 md文件/ 下全部 *详案.md
-  python3 build_docx.py --verify --dir <md目录>  # 只校验已生成的 docx
-  python3 build_docx.py --dry-run <a.md…>        # 只列 md→docx，不写文件
+  python build_docx.py <a.md> [b.md…]          # 只处理显式给出的 md
+  python build_docx.py --dir <md目录>           # 目录下全部 *详案.md
+  python build_docx.py --all                    # 默认第十五章 源文件/ 下全部 *详案.md
+  python build_docx.py --verify --dir <md目录>  # 只校验已生成的 docx
+  python build_docx.py --dry-run <a.md…>        # 只列 md→docx，不写文件
 用法（新增的干净接口，输出可离开教案目录）：
-  python3 build_docx.py --md <a.md> --out <x.docx>       # 单份指定输出文件
-  python3 build_docx.py --dir <md目录> --out-dir <目录>  # 批量输出到指定目录
+  python build_docx.py --md <a.md> --out <x.docx>       # 单份指定输出文件
+  python build_docx.py --dir <md目录> --out-dir <目录>  # 批量输出到指定目录
 
 安全约定：不带任何目标时只打印用法并退出 2；未知选项报错退出 2；--all 必须显式写。
 依赖：Pillow（板书渲染）；系统没装时用本目录 vendor/pillow-*.whl，其次回退旧工作区 vendor。
-版本号读 SKILL.md frontmatter：JIAOAN_SKILL_DIR／本技能根目录／运行入口软链／权威源 依次尝试。
+版本号读 SKILL.md frontmatter：JIAOAN_SKILL_DIR／本技能根目录／运行入口（目录联接/软链）／权威源 依次尝试。
 """
 from __future__ import annotations
 import argparse, datetime, os, re, shutil, subprocess, sys, tempfile, zipfile
@@ -43,7 +43,7 @@ import sys
 import zipfile
 from xml.sax.saxutils import escape
 
-DEFAULT_MD_DIR = "/root/dsh-workspace/DSH工作台/教学/教案/第十五章-电流和电路/md文件"
+DEFAULT_MD_DIR = "D:/dsh-workspace/DSH工作台/教学/教案/第十五章-电流和电路/源文件"
 
 # ---------------------------------------------------------------- 样式表
 STYLES = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -399,7 +399,7 @@ def out_for(md_path: str) -> str:
     md_path = os.path.abspath(md_path)
     stem = os.path.splitext(os.path.basename(md_path))[0]
     parent = os.path.dirname(md_path)
-    if os.path.basename(parent) == "md文件":
+    if os.path.basename(parent) in ("md文件", "源文件"):
         return os.path.join(os.path.dirname(parent), stem + ".docx")
     return os.path.join(parent, stem + ".docx")
 
@@ -471,7 +471,7 @@ def skill_version():
         cands.append(env)
     cands.append(os.path.dirname(HERE))
     cands.append(os.path.expanduser('~/.dsh/skills/generate-9th-grade-physics-lesson-plan'))
-    cands.append('/root/skill-repos/g9-physics')
+    cands.append('D:/dsh-workspace/skill-repos/g9-physics')
     for d in cands:
         p = os.path.join(d, 'SKILL.md')
         if not os.path.isfile(p):
@@ -492,7 +492,7 @@ def _skill_dir():
         cands.append(env)
     cands.append(os.path.dirname(HERE))
     cands.append(os.path.expanduser('~/.dsh/skills/generate-9th-grade-physics-lesson-plan'))
-    cands.append('/root/skill-repos/g9-physics')
+    cands.append('D:/dsh-workspace/skill-repos/g9-physics')
     for d in cands:
         if os.path.isfile(os.path.join(d, 'SKILL.md')):
             return d
@@ -781,18 +781,18 @@ def _build_parser():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=(
             '示例：\n'
-            '  python3 build_docx.py 某详案.md\n'
-            '  python3 build_docx.py --dir 某章/md文件\n'
-            '  python3 build_docx.py --all\n'
-            '  python3 build_docx.py --dry-run 某详案.md\n'
-            '  python3 build_docx.py --verify --dir 某章/md文件\n'
-            '  python3 build_docx.py --md 某详案.md --out /tmp/x.docx\n'
-            '  python3 build_docx.py --dir 某章/md文件 --out-dir /tmp/docx\n'
+            '  python build_docx.py 某详案.md\n'
+            '  python build_docx.py --dir 某章/源文件\n'
+            '  python build_docx.py --all\n'
+            '  python build_docx.py --dry-run 某详案.md\n'
+            '  python build_docx.py --verify --dir 某章/源文件\n'
+            '  python build_docx.py --md 某详案.md --out /tmp/x.docx\n'
+            '  python build_docx.py --dir 某章/源文件 --out-dir /tmp/docx\n'
         ))
     p.add_argument('md', nargs='*', metavar='MD', help='要转换的 .md 文件；可给多个')
     g = p.add_mutually_exclusive_group()
     g.add_argument('--dir', metavar='DIR', help='转换目录下全部 *详案.md')
-    g.add_argument('--all', action='store_true', help='显式转换默认第十五章 md文件/ 下全部 *详案.md')
+    g.add_argument('--all', action='store_true', help='显式转换默认第十五章 源文件/ 下全部 *详案.md')
     p.add_argument('--md', dest='md_opt', action='append', metavar='MD', default=[],
                    help='与位置参数等价，便于脚本调用；可重复')
     p.add_argument('--out', metavar='DOCX', help='单份时指定输出文件（可离开教案目录）')

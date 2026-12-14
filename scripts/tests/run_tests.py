@@ -3,7 +3,7 @@
 """run_tests.py — check_research.py / check_lesson.py 负样本自检壳（v8.14.0，纯标准库）。
 
 用法：
-  python3 scripts/tests/run_tests.py [--workspace DIR]
+  python scripts/tests/run_tests.py [--workspace DIR]
 
 check_research 用 8 份故意违规摘要（覆盖失败项 1-5、7、8）＋2 份合格摘要
 （常规；某类全丙但已出《人工取件清单》）；
@@ -704,7 +704,7 @@ def render_tests(root):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--workspace', default=os.environ.get('JIAOAN_WORKSPACE', '/root/dsh-workspace/DSH工作台'))
+    ap.add_argument('--workspace', default=os.environ.get('JIAOAN_WORKSPACE') or 'D:/dsh-workspace/DSH工作台')
     a = ap.parse_args()
     root = tempfile.mkdtemp(prefix='jiaoan_tests_')
     try:

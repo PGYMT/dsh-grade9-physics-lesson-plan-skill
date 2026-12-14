@@ -20,7 +20,7 @@
      触发锚点齐全、含「不用于」负边界、不夹脚本名或 references/ 路径。
 
 用法：
-  python3 scripts/check_structure.py [--workspace DIR]
+  python scripts/check_structure.py [--workspace DIR]
 退出码：0＝全绿；1＝有失败项。
 """
 import argparse
@@ -30,7 +30,7 @@ import re
 import sys
 
 SKILL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DEFAULT_WS = '/root/dsh-workspace/DSH工作台'
+DEFAULT_WS = os.environ.get('JIAOAN_WORKSPACE') or 'D:/dsh-workspace/DSH工作台'
 # references/ 下按「两位数字-名字.md」自动发现，新增 00、08、09 时无需改脚本。
 # 排除 *.local.md（本地私人清单，不入库）与历史版本/（旧档）。
 REF_NAME_RE = re.compile(r'^[0-9]{2}-[^/]+\.md$')

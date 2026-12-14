@@ -3,13 +3,13 @@
 """把教案 md 里的 board 围栏渲染成板书 PNG（黑板风，纯 Pillow）。
 
 用法：
-  python3 build_board_png.py <md文件> [输出目录]
+  python build_board_png.py <md文件> [输出目录]
   from build_board_png import render_boards; render_boards(md, out_dir) -> [{path,width,height}]
 
 依赖 Pillow：优先系统 Pillow；没有就把同目录 vendor/ 下的 pillow-*.whl 解压到 vendor/_libs 再用。
 布局：左板｜课件屏（2 倍板宽）｜右板（1:2:1）；行首每两级空格右移 24 px；板头只画「左板／右板」。
 时序：板书行首「+ 」＝课堂当场生成（块内左侧画淡黄虚线竖条）；「- 」或不写＝课前预写。
-字体：优先 /mnt/c/Windows/Fonts/simkai.ttf（正文）与 simhei.ttf（标题）；找不到退回 DejaVu。
+字体：优先 Windows 字体目录的 simkai.ttf（正文）与 simhei.ttf（标题）；找不到退回 DejaVu。
 """
 from __future__ import annotations
 import os, re, sys, glob, zipfile
@@ -27,7 +27,7 @@ def _vendor_dirs():
     """Pillow wheel 候选目录：先本脚本旁 vendor/，再旧的 工具与方案/教程与脚本/vendor。"""
     cands = [os.path.join(HERE, "vendor")]
     legacy = os.environ.get("JIAOAN_VENDOR_DIR") or \
-        "/root/dsh-workspace/DSH工作台/工具与方案/教程与脚本/vendor"
+        "D:/dsh-workspace/DSH工作台/工具与方案/教程与脚本/vendor"
     if legacy not in cands:
         cands.append(legacy)
     return cands
@@ -67,10 +67,13 @@ def _pillow():
         "请运行 pip install pillow，或把 pillow-*-%s-*.whl 放进本脚本旁的 vendor/。" % (tag, tag))
 
 
-KAI = ["/mnt/c/Windows/Fonts/simkai.ttf",
+KAI = ["C:/Windows/Fonts/simkai.ttf",
+       "/mnt/c/Windows/Fonts/simkai.ttf",
        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"]
-HEI = ["/mnt/c/Windows/Fonts/simhei.ttf",
+HEI = ["C:/Windows/Fonts/simhei.ttf",
+       "C:/Windows/Fonts/msyh.ttc",
+       "/mnt/c/Windows/Fonts/simhei.ttf",
        "/mnt/c/Windows/Fonts/msyh.ttc",
        "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"]
@@ -428,10 +431,10 @@ def render_boards(md_path, out_dir=None):
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
-        print("用法：python3 build_board_png.py <md文件> [输出目录]")
+        print("用法：python build_board_png.py <md文件> [输出目录]")
         raise SystemExit(1)
     if not os.path.isfile(sys.argv[1]):
-        print("错误：找不到 md 文件：%s\n用法：python3 build_board_png.py <md文件> [输出目录]" % sys.argv[1])
+        print("错误：找不到 md 文件：%s\n用法：python build_board_png.py <md文件> [输出目录]" % sys.argv[1])
         raise SystemExit(1)
     outdir = sys.argv[2] if len(sys.argv) > 2 else None
     for r in render_boards(sys.argv[1], outdir):

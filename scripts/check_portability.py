@@ -2,15 +2,15 @@
 # -*- coding: utf-8 -*-
 """check_portability.py — 硬编码路径越线检查（v1.0，2026-10-27，纯标准库）。
 
-路径的唯一真源是 references/data/paths.yaml。本脚本扫技能内所有 md，找出
+路径的唯一真源是 references/data/paths.yaml。本脚本扫技能内当前 md（CHANGELOG.md 是历史记录，不扫），找出
 /root/、/mnt/、/home/、Windows 盘符路径等与具体机器绑定的写法；
 凡是规范路径（paths.yaml 里的值、以及 DEPENDENCIES.md 里反引号登记过的路径，
 以及 /root/.dsh/skills/ 下的技能入口）之外的，一律报「文件:行 + 越线片段」。
-排除 references/历史版本/ 与 *.local.md。
+排除 references/历史版本/、*.local.md 与 CHANGELOG.md。
 
 用法：
-  python3 scripts/check_portability.py          # 扫描并判定，退出码 0/1
-  python3 scripts/check_portability.py --list   # 只列规范路径与登记路径
+  python scripts/check_portability.py          # 扫描并判定，退出码 0/1
+  python scripts/check_portability.py --list   # 只列规范路径与登记路径
 越线修法：把绝对路径改成 paths.yaml 的键名说法，或在 DEPENDENCIES.md 登记一次。
 """
 import argparse
@@ -27,7 +27,7 @@ STOP = r"[^\s\x60\"'）)，。；：、｜|<>\[\]]+"
 TOKEN_RE = re.compile(r"(?:/root|/mnt|/home|/usr)/" + STOP
                       + r"|(?<![A-Za-z0-9])[A-Za-z]:[\\/](?![\\/])" + STOP)
 REG_RE = re.compile(r"\x60([^\x60]*(?:/root|/mnt|[A-Za-z]:[\\/])[^\x60]*)\x60")
-DOCS_FIXED = ['SKILL.md', 'README.md', 'DEPENDENCIES.md', 'CHANGELOG.md']
+DOCS_FIXED = ['SKILL.md', 'README.md', 'DEPENDENCIES.md']
 
 
 def norm(p):

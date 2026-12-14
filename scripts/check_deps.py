@@ -3,16 +3,19 @@
 """check_deps.py — 教案技能依赖自检与自举（v1.2，2026-10-27）。
 
 用法：
-  python3 check_deps.py [--workspace DIR] [--install | --sync-dist]
-默认工作区：环境变量 JIAOAN_WORKSPACE，未设置时 ~/dsh-workspace/工作文件。
-环境变量：WSL_WINDOWS_ROOT（Windows 盘根，默认 /mnt/c，存在时）、DSH_HOME（默认 ~/.dsh）。
+  python check_deps.py --workspace DIR [--install | --sync-dist]
+工作区：用 --workspace 或环境变量 JIAOAN_WORKSPACE 指定（本机 D:/dsh-workspace/DSH工作台）。
+环境变量：WSL_WINDOWS_ROOT（盘符根，Windows 默认 C:/、WSL 为 /mnt/c）、DSH_HOME（默认 ~/.dsh）。
 退出码：0＝必需项全就绪；1＝有必需项缺失。无网络时只报缺，不尝试联网。
 """
 import argparse, glob, os, shutil, subprocess, sys
 
 SKILL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DEFAULT_WS = os.environ.get('JIAOAN_WORKSPACE') or os.path.expanduser('~/dsh-workspace/工作文件')
-WIN_ROOT = os.environ.get('WSL_WINDOWS_ROOT') or ('/mnt/c' if os.path.isdir('/mnt/c') else '')
+DEFAULT_WS = os.environ.get('JIAOAN_WORKSPACE') or ''
+if os.name == 'nt':
+    WIN_ROOT = os.environ.get('WSL_WINDOWS_ROOT') or (os.environ.get('SystemDrive', 'C:') + '/')
+else:
+    WIN_ROOT = os.environ.get('WSL_WINDOWS_ROOT') or ('/mnt/c' if os.path.isdir('/mnt/c') else '')
 DSH_HOME = os.environ.get('DSH_HOME') or os.path.expanduser('~/.dsh')
 DIST = os.path.join(SKILL_DIR, 'scripts', 'dist')
 
@@ -58,7 +61,7 @@ def pillow_state(ws):
     if shutil.which('uv'):
         hint = 'uv pip install pillow'
     else:
-        hint = 'python3 -m pip install pillow'
+        hint = 'python -m pip install pillow'
     return False, hint + '；或把匹配 cp3NN 的 wheel 放进工作区 工具与方案/教程与脚本/vendor/'
 
 def font_paths():
@@ -102,7 +105,7 @@ def check(ws):
         if os.path.exists(p):
             ok(rel)
         else:
-            bad('%s（%s）' % (rel, why), 'python3 %s --install' % os.path.abspath(__file__))
+            bad('%s（%s）' % (rel, why), 'python %s --install' % os.path.abspath(__file__))
             ws_missing.append(rel)
     print('== 仅 Windows（课件核对用） ==')
     ps = powershell_path()
@@ -124,7 +127,7 @@ def check(ws):
         if os.path.exists(os.path.join(DIST, s)):
             ok('dist/' + s)
         else:
-            bad('dist/' + s, 'python3 %s --sync-dist' % os.path.abspath(__file__))
+            bad('dist/' + s, 'python %s --sync-dist' % os.path.abspath(__file__))
             missing.append('dist/' + s)
     print('== 技能脚本（进 scripts/，不进 dist） ==')
     for s in ['check_research.py', 'check_lesson.py']:
@@ -175,6 +178,8 @@ def main():
     ap.add_argument('--install', action='store_true')
     ap.add_argument('--sync-dist', action='store_true')
     a = ap.parse_args()
+    if not a.workspace:
+        ap.error('请用 --workspace 或环境变量 JIAOAN_WORKSPACE 指定工作区（例如 D:/dsh-workspace/DSH工作台）')
     if a.sync_dist:
         sync_dist(a.workspace); return 0
     miss = check(a.workspace)

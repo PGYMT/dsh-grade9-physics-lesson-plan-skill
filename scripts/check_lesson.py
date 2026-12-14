@@ -3,7 +3,7 @@
 """check_lesson.py — 教案成品·板书规格外部校验（v8.18.1，纯标准库）。
 
 用法：
-  python3 scripts/check_lesson.py --docx 详案.docx --md 详案.md [--skill SKILL.md]
+  python scripts/check_lesson.py --docx 详案.docx --md 详案.md [--skill SKILL.md]
 
 失败项（影响退出码；每项在输出里带连续「第N项」，供自检回报引用）：
   1. board 块数 1—2（## 板N／左板／右板 与 board 围栏数双测）；
@@ -218,7 +218,7 @@ def resolve_skill(arg):
     if env:
         cands.append(env)
     cands.append(os.path.expanduser('~/.dsh/skills/generate-9th-grade-physics-lesson-plan'))
-    cands.append('/root/skill-repos/g9-physics')
+    cands.append('D:/dsh-workspace/skill-repos/g9-physics')
     for d in cands:
         p = d if os.path.basename(d) == 'SKILL.md' else os.path.join(d, 'SKILL.md')
         if os.path.isfile(p):
