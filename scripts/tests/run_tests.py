@@ -10,6 +10,7 @@ check_research 用 8 份故意违规摘要（覆盖失败项 1-5、7、8）＋2 
 check_lesson 用 14 份故意违规 md/docx（覆盖失败项 1-9，含图位缺说明／表格 7 行／表格 6 行挤爆 8 行／单元格 9 字／孤立 |）＋2 份合格样本；
 check_contract 用 1 份合格契约＋2 份违规契约（删环节、课时超范围）＋3 份板书 style_source 契约；
 check_consistency 用 1 份合格契约＋md 配对＋2 份违规配对（用时差 1 分钟、漏甲级来源）＋1 份版式来源配对（md 有／md 无）。
+check_structure 用 3 条断言：ITEM_COUNT 可读、当前文档声明一致、拿 n+1 能抓出不一致。
 build_board_png 用 12 条断言（缩进保真／板头去括号／1:2:1 布局／单块虚线／缩进动像素／{框|…} 解析／图位算 3 行／表格能渲染／表格按自身行数计数／{框|…} 不被当成表格／行首 + 打生成标记／带 + 的图与不带 + 的不同）。
 docx 样本用技能内 scripts/build_docx.py 现场生成再拆改，不手搓 OOXML。
 退出码：0=全部符合预期；1=有样本未被判失败或正样本被误判。
@@ -64,7 +65,8 @@ SRC = {'教案': '官方', '课件': '精品', '练习': '官方', '导学案': 
 
 
 def expect(tag, want, cmd, must_fail=None, must_warn=None, must_contain=None):
-    p = subprocess.run(cmd, capture_output=True, text=True)
+    child_env = dict(os.environ, PYTHONIOENCODING='utf-8')
+    p = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', env=child_env)
     got = 0 if p.returncode == 0 else 1
     ok = got == want
     extra = ''
@@ -297,8 +299,8 @@ def lesson_tests(root, ws):
     name = '16.9测试节-1课时-仅多媒体-详案'
     md = os.path.join(mdd, name + '.md')
     open(md, 'w', encoding='utf-8').write(base_md())
-    env = dict(os.environ, JIAOAN_SKILL_DIR=SKILL_DIR)
-    p = subprocess.run([sys.executable, build, '--dir', mdd], capture_output=True, text=True, env=env)
+    env = dict(os.environ, JIAOAN_SKILL_DIR=SKILL_DIR, PYTHONIOENCODING='utf-8')
+    p = subprocess.run([sys.executable, build, '--dir', mdd], capture_output=True, text=True, encoding='utf-8', errors='replace', env=env)
     docx = os.path.join(ch_dir, name + '.docx')
     if not os.path.isfile(docx):
         print('[SKIP] build_docx.py 未生成 docx，跳过 check_lesson 测试')
@@ -591,6 +593,19 @@ def _ok(tag, cond, detail=''):
     return cond
 
 
+def structure_tests():
+    print('===== check_structure.py 文档项数 =====')
+    import importlib.util
+    p = os.path.join(SKILL_DIR, 'scripts', 'check_structure.py')
+    spec = importlib.util.spec_from_file_location('lesson_check_structure', p)
+    cs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cs)
+    n = cs.item_count_declared()
+    _ok('结构检查：ITEM_COUNT 是正整数', isinstance(n, int) and n > 0, '  n=%s' % n)
+    _ok('结构检查：当前文档的项数声明与 ITEM_COUNT 一致', not cs.item_count_missing(n))
+    _ok('结构检查：项数不一致能抓出（用 n+1 模拟）', bool(cs.item_count_missing(n + 1)))
+
+
 def render_tests(root):
     print('===== build_board_png.py 渲染 =====')
     sys.path.insert(0, os.path.join(SKILL_DIR, 'scripts'))
@@ -722,6 +737,7 @@ def main():
         lesson_tests(root, a.workspace)
         contract_tests(root)
         consistency_tests(root)
+        structure_tests()
         render_tests(root)
     finally:
         shutil.rmtree(root, ignore_errors=True)

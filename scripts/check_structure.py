@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """check_structure.py — 教案技能结构一致性校验（v1.3，2026-10-27）。
 
-校验十四类：
+校验十五类：
   1. 版本号单源：唯一真源是 SKILL.md frontmatter；其余 11 处版本头由 scripts/inject_version.py 注入，
      不允许有占位符残留或与真源不一致（报文件与行）。
   2. 脚本名单三处一致：check_deps.py 的 WS_SCRIPTS＋SKILL_SCRIPTS、references/04 的脚本表与校验清单、scripts/dist/ 文件。
@@ -18,6 +18,9 @@
  11. references/*.md 全部登记在 references/04 §1「文件构成」表。
  12. 技能描述：SKILL.md frontmatter 的 description 1—480 字符（DSH 技能目录每条只显示 500），
      触发锚点齐全、含「不用于」负边界、不夹脚本名或 references/ 路径。
+ 13. 触发表覆盖 references/01—07。
+ 14. 三档标记（约束类 >= 50 处）。
+ 15. 文档声明的 check_consistency 项数＝脚本 ITEM_COUNT（防“改了 7 项、文档还写 6 项”）。
 
 用法：
   python scripts/check_structure.py [--workspace DIR]
@@ -163,6 +166,30 @@ def cross_references():
 
 
 TABLE_EXT = ('.py', '.ps1', '.json')
+
+
+COUNT_NEEDLES = (
+    ('SKILL.md', 'check_consistency.py（%d 项）'),
+    ('references/00-入口路由.md', '一致性 %d 项'),
+    ('references/00-入口路由.md', '契约↔正文 %d 项'),
+    ('references/00-入口路由.md', '顺带跑上面 %d 项一致校验'),
+    ('references/04-技能维护规范.md', '（L2，写完正文后跑）：%d 项'),
+    ('references/04-技能维护规范.md', '另跑 %d 项一致校验'),
+    ('scripts/check_lesson.py', 'check_consistency.py 的 %d 项'),
+    ('scripts/check_lesson.py', '加跑 %d 项一致校验'),
+)
+
+
+def item_count_declared():
+    t = rd(os.path.join(SKILL_DIR, 'scripts', 'check_consistency.py'))
+    m = re.search(r'^ITEM_COUNT\s*=\s*(\d+)', t, re.M)
+    return int(m.group(1)) if m else 0
+
+
+def item_count_missing(n):
+    return ['%s：缺「%s」' % (rel, needle % n)
+            for rel, needle in COUNT_NEEDLES
+            if (needle % n) not in rd(os.path.join(SKILL_DIR, rel))]
 
 
 def script_rows():
@@ -428,6 +455,12 @@ def main():
         for tag in ['【硬】', '【默认】', '【示例】']:
             tiers += txt.count(tag)
     check('三档标记 >= 50 处', tiers >= 50, '当前 %d 处' % tiers)
+
+    print('== 15. 文档声明的校验项数一致 ==')
+    n = item_count_declared()
+    miss_count = ['check_consistency.py 未找到 ITEM_COUNT'] if not n else item_count_missing(n)
+    check('文档声明的 check_consistency 项数＝ITEM_COUNT(%d)' % n,
+          bool(n) and not miss_count, '；'.join(miss_count[:3]))
 
     bad = [n for n, ok, _ in RESULTS if not ok]
     print('')

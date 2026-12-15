@@ -32,6 +32,8 @@ import os
 import re
 import sys
 
+ITEM_COUNT = 7  # 文档里声明的项数以此为唯一来源；改项数时同步改这里
+
 HEAD_RE = re.compile(r'^###\s*(环节[^\n]*)$', re.M)
 MINUTES_RE = re.compile(r'约\s*([0-9]+)\s*分钟')
 BOARD_RE = re.compile(r'^[ ]*' + chr(96) * 3 + r'board[ ]*$', re.M)

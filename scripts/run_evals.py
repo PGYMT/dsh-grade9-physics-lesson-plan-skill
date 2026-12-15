@@ -41,7 +41,9 @@ def rd(path):
 
 
 def run(cmd):
+    child_env = dict(os.environ, PYTHONIOENCODING='utf-8')
     p = subprocess.run(cmd, capture_output=True, text=True,
+                       encoding='utf-8', errors='replace', env=child_env,
                        cwd=SKILL_DIR, timeout=600)
     return p.returncode, (p.stdout or '') + (p.stderr or '')
 

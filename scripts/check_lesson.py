@@ -19,7 +19,7 @@
      --warn-only 时第 5、8、9 项降为提示，不影响退出码（复检历史旧稿用）。
 提示项（不影响退出码）：每行字数 ≤14（表格行与图位不套此规则）、科学思维 ≥2 类、科学探究 ≥2 类、目标单句 ≤40 字、同一操作口径唯一（互斥说法同现）、两版该同部分一致（--pair）。
 视觉层：把内嵌板书图导出并打印路径，供模型 read_image 复核；--export-dir（或 JIAOAN_EXPORT_DIR）指定导出目录，缺省临时目录，指定目录不可写时自动退回临时目录。
-契约层：--contract 课程契约.json 时，末尾再跑 check_consistency.py 的 6 项（L2 一致层），结果并入本脚本退出码；不传时输出与旧版逐字节一致。
+契约层：--contract 课程契约.json 时，末尾再跑 check_consistency.py 的 7 项（L2 一致层），结果并入本脚本退出码；不传时输出与旧版逐字节一致。
 退出码：0=全绿；1=有失败项。
 """
 import argparse
@@ -310,7 +310,7 @@ def main():
     ap.add_argument('--pair', default='', help='另一版详案 md：比对板书块与环节标题行')
     ap.add_argument('--warn-only', action='store_true', help='第 5、8、9 项降为提示（复检历史旧稿用）')
     ap.add_argument('--contract', default='',
-                    help='可选的课程契约 json；传了就在末尾加跑 6 项一致校验（L2）')
+                    help='可选的课程契约 json；传了就在末尾加跑 7 项一致校验（L2）')
     a = ap.parse_args()
     WARN_ONLY[0] = a.warn_only
     md_path = a.md
