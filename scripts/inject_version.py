@@ -76,7 +76,7 @@ def write(version):
         s = open(p, encoding='utf-8').read()
         s2, k = HEADER_RE.subn(lambda m: m.group(1) + version + (m.group(3) or ''), s)
         if k:
-            open(p, 'w', encoding='utf-8').write(s2)
+            open(p, 'w', encoding='utf-8', newline='\n').write(s2)
             n += k
     return n
 
@@ -91,7 +91,7 @@ def write_template():
         s = open(p, encoding='utf-8').read()
         s2, k = HEADER_RE.subn(lambda m: m.group(1) + TOKEN + (m.group(3) or ''), s)
         if k:
-            open(p, 'w', encoding='utf-8').write(s2)
+            open(p, 'w', encoding='utf-8', newline='\n').write(s2)
             n += k
     return n
 
