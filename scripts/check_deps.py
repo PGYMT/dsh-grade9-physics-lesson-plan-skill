@@ -21,7 +21,7 @@ DIST = os.path.join(SKILL_DIR, 'scripts', 'dist')
 
 # 技能内核心脚本：住在 scripts/ 下，另在 dist/ 留逐字节副本（v9.0.0 收编 docx 脚本后新增）
 SKILL_SCRIPTS = {
-    'build_docx.py': 'md→docx 主脚本（v8＋v9 合并，板书图/旁批/待查/生成信息块）',
+    'build_docx.py': 'md→docx 主脚本（板书图/旁批白名单/Word过滤/信息头/页脚/生成信息块）',
     'build_board_png.py': 'board 围栏渲染板书 PNG（build_docx.py 直接调用）',
 }
 

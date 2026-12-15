@@ -251,12 +251,22 @@ def research_tests(root):
 
 
 def base_md(boards=1, rows=4, note=True, boards_per_fence=1, last_rows=None):
-    L = ['# 16.9 测试节', '', '三、教学目标', '- 学生能说出电流的方向。', '- 学生能由实物连接抽象出电路图并作出解释。', '',
-         '四、教学重难点', '重点：电流方向。', '', '### 环节一 情境导入（约5分钟）', '内容。', '',
+    L = ['# 16.9 测试节', '',
+         '> 依据：这段只留 md。', '',
+         '## 一、教材分析', '只留 md 的教材分析。', '',
+         '## 二、学情分析', '只留 md 的学情分析。', '',
+         '## 三、教学目标', '- 学生能说出电流的方向。', '- 学生能由实物连接抽象出电路图并作出解释。', '',
+         '## 四、教学重难点', '重点：电流方向。', '',
+         '## 五、教学准备', '- 课件：测试用。', '',
+         '## 六、教学过程', '### 环节一 情境导入（约5分钟）', '内容。', '',
          '### 环节二 新授（约30分钟）', '内容。', '', '### 环节三 小结（约5分钟）', '内容。', '']
+    L += ['**教师：** 请看课件第1页。', '', '学生： 电流从正极流出。', '',
+          '〔待查｜内部追溯只留md〕', '〔过渡｜中间件只留md〕', '〔来源｜出处只留md〕',
+          '〔意图｜普通意图只留md〕', '〔追问｜旧标签只留md〕',
+          '〔设计意图｜重要意图留Word〕', '']
     if note:
         L += ['〔板书｜板1·1〕', '']
-    L.append('## 板书完整设计')
+    L.append('## 七、板书完整设计')
     b = 0
     while b < boards:
         L.append(BT * 3 + 'board')
@@ -270,6 +280,7 @@ def base_md(boards=1, rows=4, note=True, boards_per_fence=1, last_rows=None):
         L.append(BT * 3)
         L.append('')
         b += boards_per_fence
+    L += ['## 八、教学反思预设', '1. 留一份反思预设。', '', '## 九、参考资料', '1. 只留 md 的参考资料。', '']
     return NL.join(L)
 
 
@@ -302,6 +313,22 @@ def lesson_tests(root, ws):
     env = dict(os.environ, JIAOAN_SKILL_DIR=SKILL_DIR, PYTHONIOENCODING='utf-8')
     p = subprocess.run([sys.executable, build, '--dir', mdd], capture_output=True, text=True, encoding='utf-8', errors='replace', env=env)
     docx = os.path.join(ch_dir, name + '.docx')
+    _ok('build_docx.py 正式生成样例退出0', p.returncode == 0)
+    if p.returncode != 0:
+        print(p.stdout[-800:])
+        print(p.stderr[-800:])
+        return
+    with zipfile.ZipFile(docx) as z:
+        _docxml = z.read('word/document.xml').decode('utf-8')
+        _footer = z.read('word/footer1.xml').decode('utf-8')
+    _plain = re.sub('<[^>]+>', '', _docxml)
+    _ok('Word 去掉教材分析/学情分析/参考资料', all(x not in _plain for x in ['只留 md 的教材分析', '只留 md 的学情分析', '只留 md 的参考资料']))
+    _ok('Word 去掉待查/过渡/来源/普通意图/旧临时标签', all(x not in _plain for x in ['〔待查｜', '〔过渡｜', '〔来源｜', '〔意图｜', '〔追问｜']))
+    _ok('Word 保留重要设计意图', '〔设计意图｜重要意图留Word〕' in _plain)
+    _ok('Word 保留教学反思预设与生成信息块', '八、教学反思预设' in _plain and 'ProvenanceNote' in _docxml)
+    _ok('Word 只有教学过程另起页且有信息头、教师行样式', _docxml.count('w:val="Heading1Break"') == 1 and 'w:val="InfoLine"' in _docxml and 'w:val="TeacherLine"' in _docxml)
+    _ok('Word 有课题＋页码页脚', 'w:footerReference' in _docxml and 'PAGE' in _footer and 'NUMPAGES' in _footer)
+
     if not os.path.isfile(docx):
         print('[SKIP] build_docx.py 未生成 docx，跳过 check_lesson 测试')
         print(p.stdout[-500:], p.stderr[-500:])
@@ -336,6 +363,10 @@ def lesson_tests(root, ws):
     m2 = os.path.join(mdd, name + '.md')
     open(m2, 'w', encoding='utf-8').write(base_md(boards=1, rows=9))
     run('负样本：某块行数>8', 1, m2, docx)
+
+    m15 = os.path.join(mdd, name + '.md')
+    open(m15, 'w', encoding='utf-8').write(base_md().replace('行1：内容', '这是一行超过十四个字的板书测试内容', 1))
+    run('负样本：板书某行超过14字（硬规则）', 1, m15, docx, must_fail=2)
 
     m2b = os.path.join(mdd, name + '.md')
     open(m2b, 'w', encoding='utf-8').write(base_md(boards=2, boards_per_fence=2, rows=8))
@@ -496,6 +527,68 @@ def make_pair(d):
     return cp, mp, c, md
 
 
+
+def make_v2(c, d):
+    """把旧合格样例扩成新版课程安排（不写 sources，带 lesson_type 与全部明细）。"""
+    v = json.loads(json.dumps(c))
+    v.pop('sources', None)
+    v['lesson_type'] = '新授课'
+    v['version_tag'] = '1课时-仅多媒体-详案'
+    purposes = ['用生活情境引出本课问题', '认识概念并练会基本规则', '当堂检查并纠错', '对照板书复述主线']
+    ppages = [['第1页'], ['第2—4页'], ['第5—6页'], ['第7页']]
+    for sg, purpose, pages in zip(v['segments'], purposes, ppages):
+        sg['purpose'] = purpose
+        sg['deck_pages'] = pages
+    v['research_evidence'] = [
+        {'aspect': '重难点', 'question': '学生最容易把这两条规则混在哪里？',
+         'finding': '先让学生判断接法，再用一道题检查是否分清。',
+         'source': '本地测试样稿：第2—4页', 'date': '2026-12-16',
+         'decision': '采用', 'usage': '用于环节二'},
+        {'aspect': '课时常见安排', 'question': '旧教材是不是也这样排？',
+         'finding': '本次没有查到可引用来源，不能假定相同。',
+         'source': '本次未找到可引用来源', 'date': '2026-12-16',
+         'decision': '没找到', 'usage': '留作待查，不套旧教材'},
+    ]
+    v['focus_points'] = [
+        {'kind': '重点', 'point': '认识电压的作用', 'why': '它是本课后续所有判断的基础',
+         'bottleneck': '学生只记住名词，不能解释灯泡为什么亮', 'segment': '认识电压',
+         'deck_pages': ['第2—4页'], 'breakthrough': '先看生活情境，再用对比实验让学生说出电压的作用',
+         'success_check': '学生能用自己的话解释，并在两幅图中指对电源两端'},
+    ]
+    v['evaluation_evidence'] = [
+        {'dimension': '物理观念', 'look_for': '能说出电压的作用', 'student_task': '解释灯泡为什么会亮',
+         'segment': '情境导入', 'deck_pages': ['第1页']},
+        {'dimension': '科学思维', 'look_for': '能说出规则背后的原因', 'student_task': '比较两幅接法并说理由',
+         'segment': '认识电压', 'deck_pages': ['第2—4页']},
+        {'dimension': '科学探究', 'look_for': '能按步骤读出结果', 'student_task': '完成两道当堂练习并说明步骤',
+         'segment': '当堂练习', 'deck_pages': ['第5—6页']},
+        {'dimension': '科学态度与责任', 'look_for': '能指出一种错误接法及其危害', 'student_task': '说出错误接法的后果',
+         'segment': '课堂小结', 'deck_pages': ['第7页']},
+    ]
+    v['new_teacher_notes'] = [
+        {'type': '讲不明白', 'risk': '只重复结论，不解释它为什么成立',
+         'manifestation': '学生会背句子却不会判断新情境', 'fix': '回到情境做对比，让学生先预测再说明理由',
+         'segment': '认识电压', 'deck_pages': ['第2—4页'], 'basis': '本地测试样稿：第2—4页'},
+    ]
+    cp = os.path.join(d, '16.9测试节-1课时-仅多媒体-详案.lesson.json')
+    open(cp, 'w', encoding='utf-8').write(json.dumps(v, ensure_ascii=False, indent=2) + NL)
+    md = NL.join([
+        '# 16.9 测试节 详案',
+        '', '## 六、教学过程',
+        '### 环节一 情境导入（约5分钟）', '教师：请看课件第1页。',
+        '### 环节二 认识电压（约15分钟）', '教师：电压使电路中形成电流。',
+        '### 环节三 当堂练习（约15分钟）', '学生：完成练习 1—3 题。',
+        '### 环节四 课堂小结（约5分钟）', '教师：回顾本节要点。',
+        '', '## 板书设计', BT * 3 + 'board', '## 板1（主板）',
+        '一、电压：使电路形成电流的原因', BT * 3,
+        '', '## 九、参考资料', '1. 本地测试样稿',
+        '',
+    ])
+    mp = os.path.join(d, '16.9测试节-1课时-仅多媒体-详案.md')
+    open(mp, 'w', encoding='utf-8').write(md)
+    return cp, mp, v
+
+
 def contract_tests(root):
     print('===== check_contract.py =====')
     d = os.path.join(root, 'contract')
@@ -547,6 +640,57 @@ def contract_tests(root):
     p9 = os.path.join(d, 'boards-style-source-blank.json')
     open(p9, 'w', encoding='utf-8').write(json.dumps(c9, ensure_ascii=False))
     expect('负样本：板书 style_source 只有空格', 1, [sys.executable, CHECK_CONTRACT, p9], must_fail=6)
+
+
+    # ---- 新版课程安排：带 lesson_type 时走 19 键与明细校验 ----
+    cp2, mp2, v2 = make_v2(c, d)
+    expect('正样本：新版课程安排 10 项全过（无需旧 sources）', 0,
+           [sys.executable, CHECK_CONTRACT, cp2, '--strict', '--md', mp2])
+    expect('正样本：新版与 md 一致（旧来源等级项跳过）', 0,
+           [sys.executable, CHECK_CONSISTENCY, '--contract', cp2, '--md', mp2])
+
+    v_empty = json.loads(json.dumps(v2))
+    v_empty['new_teacher_notes'] = []
+    pe = os.path.join(d, 'v2-empty-notes.json')
+    open(pe, 'w', encoding='utf-8').write(json.dumps(v_empty, ensure_ascii=False))
+    expect('正样本：新教师补丁可为空列表', 0, [sys.executable, CHECK_CONTRACT, pe])
+
+    v_missing = json.loads(json.dumps(v2))
+    del v_missing['evaluation_evidence']
+    pm = os.path.join(d, 'v2-missing-eval.json')
+    open(pm, 'w', encoding='utf-8').write(json.dumps(v_missing, ensure_ascii=False))
+    expect('负样本：新版缺 evaluation_evidence', 1, [sys.executable, CHECK_CONTRACT, pm], must_fail=1)
+
+    v_noev = json.loads(json.dumps(v2))
+    v_noev['research_evidence'] = []
+    pn = os.path.join(d, 'v2-empty-research.json')
+    open(pn, 'w', encoding='utf-8').write(json.dumps(v_noev, ensure_ascii=False))
+    expect('负样本：新版 research_evidence 为空', 1, [sys.executable, CHECK_CONTRACT, pn], must_fail=7)
+
+    v_seg = json.loads(json.dumps(v2))
+    v_seg['focus_points'][0]['segment'] = '不存在的环节'
+    ps = os.path.join(d, 'v2-bad-segment.json')
+    open(ps, 'w', encoding='utf-8').write(json.dumps(v_seg, ensure_ascii=False))
+    expect('负样本：重难点指向不存在的环节', 1, [sys.executable, CHECK_CONTRACT, ps], must_fail=9)
+
+    v_dim = json.loads(json.dumps(v2))
+    v_dim['evaluation_evidence'] = v_dim['evaluation_evidence'][:-1]
+    pd = os.path.join(d, 'v2-missing-dim.json')
+    open(pd, 'w', encoding='utf-8').write(json.dumps(v_dim, ensure_ascii=False))
+    expect('负样本：评价证据缺一个维度', 1, [sys.executable, CHECK_CONTRACT, pd], must_fail=9)
+
+    v_pit = json.loads(json.dumps(v2))
+    v_pit['new_teacher_notes'][0]['type'] = '不存在的类型'
+    pt = os.path.join(d, 'v2-bad-pitfall.json')
+    open(pt, 'w', encoding='utf-8').write(json.dumps(v_pit, ensure_ascii=False))
+    expect('负样本：新教师补丁类型不在五类内', 1, [sys.executable, CHECK_CONTRACT, pt], must_fail=2)
+
+    v_free = json.loads(json.dumps(v2))
+    v_free['objectives'].extend({'dimension': '物理观念', 'text': '这是一条故意写得比较长的目标' * 6} for _ in range(9))
+    pf = os.path.join(d, 'v2-free-objectives.json')
+    open(pf, 'w', encoding='utf-8').write(json.dumps(v_free, ensure_ascii=False))
+    expect('正样本：目标条数可超12、单句可超80字（不固定条数字数）', 0,
+           [sys.executable, CHECK_CONTRACT, pf])
 
 
 def consistency_tests(root):

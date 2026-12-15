@@ -8,24 +8,167 @@
   "experiment_mode": "仅多媒体",
   "version_tag": "1课时-仅多媒体-详案",
   "draft": true,
+  "lesson_type": "新授课",
   "objectives": [
-    {"dimension": "物理观念", "text": "知道电流的方向由正电荷定向移动的方向规定"},
-    {"dimension": "科学思维", "text": "用闭合回路模型解释小灯泡发光需要什么条件"},
-    {"dimension": "科学探究", "text": "根据验电器箔片的变化作出导体导电的解释"},
-    {"dimension": "科学态度与责任", "text": "知道不把导线直接接在电池两端的原因"}
+    {
+      "dimension": "物理观念",
+      "text": "知道电流的方向由正电荷定向移动的方向规定"
+    },
+    {
+      "dimension": "科学思维",
+      "text": "用闭合回路模型解释小灯泡发光需要什么条件"
+    },
+    {
+      "dimension": "科学探究",
+      "text": "根据验电器箔片的变化作出导体导电的解释"
+    },
+    {
+      "dimension": "科学态度与责任",
+      "text": "知道不把导线直接接在电池两端的原因"
+    }
   ],
   "segments": [
-    {"name": "情境导入", "minutes": 5, "kind": "导入"},
-    {"name": "电流的形成", "minutes": 20, "kind": "新授"},
-    {"name": "当堂练习", "minutes": 10, "kind": "练习"},
-    {"name": "课堂小结", "minutes": 5, "kind": "小结"}
+    {
+      "name": "情境导入",
+      "minutes": 5,
+      "kind": "导入",
+      "purpose": "用生活现象引出电压的作用",
+      "deck_pages": [
+        "第1—2页"
+      ]
+    },
+    {
+      "name": "认识电压",
+      "minutes": 20,
+      "kind": "新授",
+      "purpose": "认识电压、电压表和读数规则",
+      "deck_pages": [
+        "第3—5页"
+      ]
+    },
+    {
+      "name": "当堂练习",
+      "minutes": 10,
+      "kind": "练习",
+      "purpose": "用三道题检查读数与量程选择",
+      "deck_pages": [
+        "第6—8页"
+      ]
+    },
+    {
+      "name": "课堂小结",
+      "minutes": 5,
+      "kind": "小结",
+      "purpose": "对照板书复述电压表使用规则",
+      "deck_pages": [
+        "第9页"
+      ]
+    }
   ],
-  "boards": {"count": 1, "max_lines": 8, "max_chars": 14},
+  "boards": {
+    "count": 1,
+    "max_lines": 8,
+    "max_chars": 14
+  },
   "student_sheets": [],
-  "deck_pages": ["第1—17页"],
-  "sources": [
-    {"url": "https://example.com/lesson", "fetched_date": "2026-10-20", "type": "教案", "level": "甲", "sha256_16": "0123456789abcdef"},
-    {"url": "https://example.com/ppt", "fetched_date": "2026-10-20", "type": "课件", "level": "乙", "sha256_16": "fedcba9876543210"},
-    {"url": "https://example.com/exercise", "fetched_date": "2026-10-21", "type": "练习", "level": "丙", "sha256_16": "0011223344556677"}
+  "deck_pages": [
+    "第1—9页"
+  ],
+  "research_evidence": [
+    {
+      "aspect": "重难点",
+      "question": "学生最容易把电压表接成什么状态？",
+      "finding": "材料指出电压表须并联，串接会使得数异常，课堂先让学生判断接法。",
+      "source": "本地示例材料：电压表接法片段",
+      "date": "2026-12-16",
+      "decision": "采用",
+      "usage": "用于环节二的情境判断"
+    },
+    {
+      "aspect": "课时常见安排",
+      "question": "旧教材本课是否也按一课时安排？",
+      "finding": "本次示例未检索旧教材，不能假定相同。",
+      "source": "本次示例未查到可引用来源",
+      "date": "2026-12-16",
+      "decision": "没找到",
+      "usage": "留作待查，不用旧教材安排套本课"
+    }
+  ],
+  "focus_points": [
+    {
+      "kind": "重点",
+      "point": "电压表要与被测用电器并联",
+      "why": "接错会改变电路并使读数无效",
+      "bottleneck": "学生只记“接上”却分不清并联位置",
+      "segment": "认识电压",
+      "deck_pages": [
+        "第3—5页"
+      ],
+      "breakthrough": "先展示串联和并联两幅接法，让学生预测示数，再回到并联规则",
+      "success_check": "学生能在新电路图上圈出两个并联接点并说明理由"
+    },
+    {
+      "kind": "难点",
+      "point": "量程与分度值的选择",
+      "why": "两个量程刻度不同，读数前要先判断",
+      "bottleneck": "学生容易不估测就选小量程，或把两行刻度读混",
+      "segment": "认识电压",
+      "deck_pages": [
+        "第4—5页"
+      ],
+      "breakthrough": "用同一指针位置在大小量程各读一次，再按先估测、试触的顺序练习",
+      "success_check": "两道读数题能选对量程、报对分度值并写出带单位的结果"
+    }
+  ],
+  "evaluation_evidence": [
+    {
+      "dimension": "物理观念",
+      "look_for": "学生能说出电压是使电路形成电流的原因",
+      "student_task": "用一句话解释灯泡为什么会亮",
+      "segment": "情境导入",
+      "deck_pages": [
+        "第1—2页"
+      ]
+    },
+    {
+      "dimension": "科学思维",
+      "look_for": "学生能用回路模型说明接法",
+      "student_task": "画出一个电压表正确接入的电路图",
+      "segment": "认识电压",
+      "deck_pages": [
+        "第3—5页"
+      ]
+    },
+    {
+      "dimension": "科学探究",
+      "look_for": "学生能按量程和分度值正确读数",
+      "student_task": "完成两道电压表读数并说明选量程的依据",
+      "segment": "当堂练习",
+      "deck_pages": [
+        "第6—8页"
+      ]
+    },
+    {
+      "dimension": "科学态度与责任",
+      "look_for": "学生能说出不把导线直接接电源两端的原因",
+      "student_task": "指出一处错误接法并说明危害",
+      "segment": "当堂练习",
+      "deck_pages": [
+        "第6—8页"
+      ]
+    }
+  ],
+  "new_teacher_notes": [
+    {
+      "type": "错讲",
+      "risk": "把电压表的正负接线柱和电流表接法混为一谈",
+      "manifestation": "说成电流从负接线柱流入也可以",
+      "fix": "回到表盘正负标记，先看接线柱再闭合开关",
+      "segment": "认识电压",
+      "deck_pages": [
+        "第4—5页"
+      ],
+      "basis": "示例材料中的接法判断"
+    }
   ]
 }

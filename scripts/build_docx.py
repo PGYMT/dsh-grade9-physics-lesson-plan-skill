@@ -2,23 +2,20 @@
 # -*- coding: utf-8 -*-
 """教案详案 Markdown 转 Word .docx：本技能唯一出口（纯标准库 OOXML，不依赖 python-docx）。
 
-由工作区的「教案docx生成脚本-v8.py」(排版底座) 与「教案docx生成脚本-v9.py」(增强层) 合并而来；
-板书图渲染由同目录 build_board_png.py 提供（Pillow）。合并后行为与合并前逐字节一致。
+由工作区旧脚本合并而来；板书图渲染由同目录 build_board_png.py 提供（Pillow）。
 
-排版：一至三级标题写 outlineLvl，导航窗格可折叠；一级标题 pageBreakBefore 独立起页，
-keepNext 不与后文分离；正文中文宋体、西文 Times New Roman，小四(12pt)，1.5 倍行距，
-段后 7pt，两端对齐，首行缩进 2 字符；页边距上下 2.54cm、左右 3.17cm。教学旁批
-「〔类型｜内容〕」用 Note 样式（仿宋、五号、左缩进、浅底纹）；学生预设「学生：」用
-StudentReply 样式（楷体、灰色）。
+2026-12-16 交付改版：Word 是上课用稿。只写三教学目标／四重难点简写／五教学准备／六教学过程／
+七板书完整设计／八教学反思预设与生成信息块；教材分析、学情分析、参考资料、调研记录、
+待查／过渡／来源／素材／设备／课件插页等只留 md。旁批只收十类：重点、难点、易错、易混、
+前概念、预设、课件、板书、安全、重要设计意图；普通〔意图〕只留 md。
 
-增强层做五件事：
-  1. 把 ```board 围栏渲染成板书 PNG 并居中嵌入（PNG 在临时目录生成，嵌入后即删，不落盘）；
-  2. 旁批分色：〔板书｜〕红字、〔待查｜〕〔来源｜〕〔素材｜〕〔设备｜〕〔课件插页｜〕灰小字、
-     〔过渡｜〕浅灰小字；首个一级标题之前的「依据」引用段转灰小字；
-  3. 在分节符前写两行生成信息：本教案由教案技能 vX 生成（生成脚本／生成日期）、最近一次修改；
-  4. 生成后自检图片三件套、版本块与 v8 结构（九个固定章节、outlineLvl、旁批样式、pageBreakBefore）；
-  5. 生成后可选调用本技能 scripts/check_lesson.py 复核板书规格（失败只提示，不中断）。
-   传 --contract 时一并跑契约↔正文一致校验（同样只提示）。
+排版：一至三级标题写 outlineLvl，导航窗格可折叠；只有六、教学过程另起一页，其余自然续排；
+首面是标题加一行精简信息头，正文教师行与学生行悬挂缩进；每页页脚为课题＋第 PAGE 页／共 NUMPAGES 页。
+字体字号、段距等是生成器默认，可按需调整；硬要求是真 OOXML、可导航、可读、不重叠裁切。
+
+增强层：把 ```board 围栏渲染成板书 PNG 居中嵌入；板书旁批红色，其他旁批灰色；在分节符前
+写两行生成信息；生成后自检图片三件套、版本块、Word 内容边界、信息头与页脚；可再调用
+check_lesson.py 复核板书规格；--contract 时一并跑契约↔正文一致校验。失败只提示，不中断生成。
 
 用法（与合并前的 v9 完全一致的旧接口）：
   python build_docx.py <a.md> [b.md…]          # 只处理显式给出的 md
@@ -54,14 +51,14 @@ STYLES = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
       <w:sz w:val="24"/><w:szCs w:val="24"/>
     </w:rPr></w:rPrDefault>
     <w:pPrDefault><w:pPr>
-      <w:spacing w:after="140" w:line="360" w:lineRule="auto"/>
+      <w:spacing w:after="80" w:line="360" w:lineRule="auto"/>
       <w:jc w:val="both"/>
     </w:pPr></w:pPrDefault>
   </w:docDefaults>
 
   <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/>
     <w:pPr>
-      <w:spacing w:after="140" w:line="360" w:lineRule="auto"/>
+      <w:spacing w:after="80" w:line="360" w:lineRule="auto"/>
       <w:jc w:val="both"/>
       <w:ind w:firstLineChars="200" w:firstLine="480"/>
     </w:pPr>
@@ -70,7 +67,7 @@ STYLES = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 
   <w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/>
     <w:pPr>
-      <w:spacing w:before="240" w:after="240" w:line="360" w:lineRule="auto"/>
+      <w:spacing w:before="200" w:after="160" w:line="360" w:lineRule="auto"/>
       <w:jc w:val="center"/><w:ind w:firstLineChars="0" w:firstLine="0"/>
     </w:pPr>
     <w:rPr><w:rFonts w:ascii="Times New Roman" w:eastAsia="\u9ed1\u4f53" w:hAnsi="Times New Roman"/><w:b/><w:sz w:val="40"/><w:szCs w:val="40"/></w:rPr>
@@ -78,17 +75,21 @@ STYLES = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 
   <w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/>
     <w:pPr>
-      <w:keepNext/><w:pageBreakBefore/><w:outlineLvl w:val="0"/>
-      <w:spacing w:before="240" w:after="160" w:line="360" w:lineRule="auto"/>
+      <w:keepNext/><w:outlineLvl w:val="0"/>
+      <w:spacing w:before="180" w:after="100" w:line="360" w:lineRule="auto"/>
       <w:jc w:val="left"/><w:ind w:firstLineChars="0" w:firstLine="0"/>
     </w:pPr>
     <w:rPr><w:rFonts w:ascii="Times New Roman" w:eastAsia="\u9ed1\u4f53" w:hAnsi="Times New Roman"/><w:b/><w:sz w:val="36"/><w:szCs w:val="36"/></w:rPr>
   </w:style>
 
+  <w:style w:type="paragraph" w:styleId="Heading1Break"><w:name w:val="heading 1 break"/><w:basedOn w:val="Heading1"/><w:next w:val="Normal"/><w:qFormat/>
+    <w:pPr><w:pageBreakBefore/></w:pPr>
+  </w:style>
+
   <w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/>
     <w:pPr>
       <w:keepNext/><w:outlineLvl w:val="1"/>
-      <w:spacing w:before="200" w:after="120" w:line="360" w:lineRule="auto"/>
+      <w:spacing w:before="150" w:after="70" w:line="360" w:lineRule="auto"/>
       <w:jc w:val="left"/><w:ind w:firstLineChars="0" w:firstLine="0"/>
     </w:pPr>
     <w:rPr><w:rFonts w:ascii="Times New Roman" w:eastAsia="\u9ed1\u4f53" w:hAnsi="Times New Roman"/><w:b/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr>
@@ -97,7 +98,7 @@ STYLES = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
   <w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/>
     <w:pPr>
       <w:keepNext/><w:outlineLvl w:val="2"/>
-      <w:spacing w:before="160" w:after="100" w:line="360" w:lineRule="auto"/>
+      <w:spacing w:before="120" w:after="60" w:line="360" w:lineRule="auto"/>
       <w:jc w:val="left"/><w:ind w:firstLineChars="0" w:firstLine="0"/>
     </w:pPr>
     <w:rPr><w:rFonts w:ascii="Times New Roman" w:eastAsia="\u9ed1\u4f53" w:hAnsi="Times New Roman"/><w:b/><w:sz w:val="26"/><w:szCs w:val="26"/></w:rPr>
@@ -105,7 +106,7 @@ STYLES = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 
   <w:style w:type="paragraph" w:styleId="Quote"><w:name w:val="Quote"/><w:basedOn w:val="Normal"/><w:qFormat/>
     <w:pPr>
-      <w:spacing w:after="80" w:line="320" w:lineRule="auto"/>
+      <w:spacing w:after="50" w:line="300" w:lineRule="auto"/>
       <w:jc w:val="left"/><w:ind w:left="240" w:firstLineChars="0" w:firstLine="0"/>
     </w:pPr>
     <w:rPr><w:rFonts w:ascii="Times New Roman" w:eastAsia="\u5b8b\u4f53" w:hAnsi="Times New Roman"/><w:sz w:val="21"/><w:color w:val="595959"/></w:rPr>
@@ -121,7 +122,7 @@ STYLES = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 
   <w:style w:type="paragraph" w:styleId="ListPlain"><w:name w:val="ListPlain"/><w:basedOn w:val="Normal"/><w:qFormat/>
     <w:pPr>
-      <w:spacing w:after="80" w:line="360" w:lineRule="auto"/>
+      <w:spacing w:after="45" w:line="360" w:lineRule="auto"/>
       <w:jc w:val="left"/><w:ind w:left="420" w:firstLineChars="0" w:firstLine="0"/>
     </w:pPr>
     <w:rPr><w:rFonts w:ascii="Times New Roman" w:eastAsia="\u5b8b\u4f53" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr>
@@ -130,7 +131,7 @@ STYLES = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
   <w:style w:type="paragraph" w:styleId="Note"><w:name w:val="Note"/><w:basedOn w:val="Normal"/><w:qFormat/>
     <w:pPr>
       <w:shd w:val="clear" w:color="auto" w:fill="F2F2F2"/>
-      <w:spacing w:after="60" w:line="340" w:lineRule="auto"/>
+      <w:spacing w:after="40" w:line="320" w:lineRule="auto"/>
       <w:jc w:val="left"/><w:ind w:left="420" w:firstLineChars="0" w:firstLine="0"/>
     </w:pPr>
     <w:rPr><w:rFonts w:ascii="FangSong" w:eastAsia="仿宋" w:hAnsi="FangSong"/><w:color w:val="595959"/><w:sz w:val="21"/><w:szCs w:val="21"/></w:rPr>
@@ -139,18 +140,34 @@ STYLES = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
   <w:style w:type="paragraph" w:styleId="StudentReply"><w:name w:val="StudentReply"/><w:basedOn w:val="Normal"/><w:qFormat/>
     <w:pPr>
       <w:spacing w:after="80" w:line="360" w:lineRule="auto"/>
-      <w:jc w:val="left"/><w:ind w:left="420" w:firstLineChars="0" w:firstLine="0"/>
+      <w:jc w:val="left"/><w:ind w:left="420" w:hanging="420"/>
     </w:pPr>
     <w:rPr><w:rFonts w:ascii="KaiTi" w:eastAsia="楷体" w:hAnsi="KaiTi"/><w:color w:val="595959"/><w:sz w:val="24"/></w:rPr>
   </w:style>
 
   <w:style w:type="paragraph" w:styleId="BoardMark"><w:name w:val="BoardMark"/><w:basedOn w:val="Normal"/><w:qFormat/>
     <w:pPr>
-      <w:spacing w:after="80" w:line="360" w:lineRule="auto"/>
+      <w:spacing w:after="45" w:line="360" w:lineRule="auto"/>
       <w:jc w:val="left"/><w:ind w:left="420" w:firstLineChars="0" w:firstLine="0"/>
     </w:pPr>
     <w:rPr><w:rFonts w:ascii="Times New Roman" w:eastAsia="\u5b8b\u4f53" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr>
   </w:style>
+  <w:style w:type="paragraph" w:styleId="TeacherLine"><w:name w:val="TeacherLine"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/>
+    <w:pPr>
+      <w:spacing w:after="100" w:line="360" w:lineRule="auto"/>
+      <w:jc w:val="left"/><w:ind w:left="420" w:hanging="420"/>
+    </w:pPr>
+    <w:rPr><w:rFonts w:ascii="Times New Roman" w:eastAsia="\u5b8b\u4f53" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr>
+  </w:style>
+
+  <w:style w:type="paragraph" w:styleId="InfoLine"><w:name w:val="InfoLine"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/>
+    <w:pPr>
+      <w:spacing w:before="20" w:after="120" w:line="300" w:lineRule="auto"/>
+      <w:jc w:val="center"/><w:ind w:firstLineChars="0" w:firstLine="0"/>
+    </w:pPr>
+    <w:rPr><w:rFonts w:ascii="Times New Roman" w:eastAsia="\u5b8b\u4f53" w:hAnsi="Times New Roman"/><w:color w:val="666666"/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr>
+  </w:style>
+
 </w:styles>"""
 
 CONTENT_TYPES = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -241,7 +258,7 @@ def table_xml(rows: list[list[str]]) -> str:
     out.append("".join(f'<w:gridCol w:w="{w}"/>' for w in widths))
     out.append("</w:tblGrid>")
     for i, row in enumerate(rows):
-        out.append("<w:tr>")
+        out.append("<w:tr><w:trPr><w:cantSplit/></w:trPr>")
         for j in range(ncols):
             cell = row[j] if j < len(row) else ""
             shade = '<w:shd w:val="clear" w:color="auto" w:fill="DCE6F1"/>' if i == 0 else ""
@@ -277,17 +294,60 @@ def is_sep_row(cells: list[str]) -> bool:
     )
 
 
+OMIT_SECTION_NAMES = {'教材分析', '学情分析', '参考资料'}
+WORD_KEEP_NOTE_TYPES = {'重点', '难点', '易错', '易混', '前概念', '预设', '课件', '板书', '安全', '设计意图'}
+
+
+def _is_omitted_section(title):
+    m = re.match(r'^[一二三四五六七八九十]+、\s*(.+)$', title.strip())
+    return bool(m and m.group(1).strip() in OMIT_SECTION_NAMES)
+
+
+def word_info_line(md_text):
+    """第一页只留一行精简信息：教材、课时、课型、条件、课件范围（能从稿头取到才写）。"""
+    lines = md_text.splitlines()
+    head = '\n'.join(lines[:12])
+    parts = []
+    m = re.search(r'人教版（\d{4}）[^ \n，。｜|]+?(?:全一册|上册|下册)', head)
+    if m:
+        parts.append('教材：' + m.group(0))
+    m = re.search(r'课时[：:]\s*(\d+\s*课时[，,]\s*\d+\s*分钟)', head)
+    if m:
+        parts.append(m.group(1).replace(' ', ''))
+    title = lines[0].lstrip('# ').strip() if lines else ''
+    kind = '复习课' if '复习' in title else ('练习课' if '练习课' in title else '新授课')
+    parts.append('课型：' + kind)
+    m = re.search(r'实验条件[：:]\s*(仅多媒体|教师演示实验|不涉及实验)', head)
+    if m:
+        parts.append(m.group(1))
+    m = re.search(r'(?:本课用|课件页面对应[：:])\s*([^（。\n；）]+)', head)
+    if m:
+        parts.append('课件：' + m.group(1).strip())
+    return '｜'.join(parts)
+
+
 def convert(md_text: str) -> tuple[str, dict]:
     body: list[str] = []
     stats = {"h1": 0, "h2": 0, "h3": 0, "tables": 0, "code_lines": 0, "paras": 0,
              "notes": 0, "student": 0}
     in_code = False
     first_h1 = True
+    info_line = word_info_line(md_text)
+    info_added = False
+    skip_section = False
     lines = md_text.splitlines()
     i = 0
     while i < len(lines):
         raw = lines[i].rstrip()
         stripped = raw.strip()
+
+        if skip_section:
+            # Word 上课稿不收教材分析、学情分析、参考资料；到下一个二级标题止
+            if stripped.startswith("## ") and not stripped.startswith("### "):
+                skip_section = False
+            else:
+                i += 1
+                continue
 
         if stripped.startswith("```"):
             in_code = not in_code
@@ -323,25 +383,41 @@ def convert(md_text: str) -> tuple[str, dict]:
             body.append(para(stripped[4:], "Heading2"))
             stats["h2"] += 1
         elif stripped.startswith("## "):
-            body.append(para(stripped[3:], "Heading1"))
+            htext = stripped[3:].strip()
+            if _is_omitted_section(htext):
+                skip_section = True
+                i += 1
+                continue
+            hstyle = 'Heading1Break' if htext.startswith('六、教学过程') else 'Heading1'
+            body.append(para(htext, hstyle))
             stats["h1"] += 1
         elif stripped.startswith("# "):
             # 文档标题：首个标题用 Title 样式（不进导航缩进），后续按一级标题处理
             style = "Title" if first_h1 else "Heading1"
             body.append(para(stripped[2:], style))
+            if style == 'Title' and info_line and not info_added:
+                body.append(para(info_line, 'InfoLine'))
+                info_added = True
             first_h1 = False
         elif stripped.startswith("> "):
-            body.append(para(stripped[2:], "Quote"))
+            # 所有引用块（依据、来源、标注约定等）只留 md，不进 Word
+            i += 1
+            continue
         elif re.match(r"^\d+[.、]\s+", stripped):
             body.append(para(stripped, "ListPlain"))
         elif stripped.startswith(("- ", "* ")):
             body.append(para("- " + stripped[2:], "ListPlain"))
         elif stripped.startswith("〔"):
-            body.append(para(stripped, "Note"))
-            stats["notes"] += 1
+            mt = re.match(r'^〔([^｜〕]+)｜', stripped)
+            if mt and mt.group(1).strip() in WORD_KEEP_NOTE_TYPES:
+                body.append(para(stripped, "Note"))
+                stats["notes"] += 1
+            # 其余〔待查〕〔过渡〕〔来源〕〔素材〕〔设备〕〔课件插页〕〔数据来源〕〔意图〕等只留 md
         elif stripped.startswith("学生："):
             body.append(para(stripped, "StudentReply"))
             stats["student"] += 1
+        elif stripped.startswith("**教师：**") or stripped.startswith("教师："):
+            body.append(para(stripped, "TeacherLine"))
         elif stripped.startswith(("（板书：", "（板书时机：", "**（板书：", "**（板书时机：")):
             body.append(para(stripped, "BoardMark"))
         else:
@@ -406,8 +482,10 @@ def out_for(md_path: str) -> str:
 
 def verify(paths: list[str]) -> int:
     ok = True
-    need = ["一、教材分析", "二、学情分析", "三、教学目标", "四、教学重难点",
-            "五、教学准备", "六、教学过程", "七、板书完整设计", "八、教学反思预设", "九、参考资料"]
+    need = ["三、教学目标", "四、教学重难点", "五、教学准备",
+            "六、教学过程", "七、板书完整设计", "八、教学反思预设"]
+    omit = ["一、教材分析", "二、学情分析", "九、参考资料"]
+    md_only_tags = ["〔待查｜", "〔过渡｜", "〔来源｜", "〔素材｜", "〔设备｜", "〔课件插页｜", "〔数据来源｜", "〔意图｜"]
     for out in paths:
         try:
             with zipfile.ZipFile(out) as zf:
@@ -423,15 +501,22 @@ def verify(paths: list[str]) -> int:
         h2 = doc.count('w:val="Heading2"')
         h3 = doc.count('w:val="Heading3"')
         miss = [s for s in need if s not in text]
+        leaked = [s for s in omit if s in text] + [s for s in md_only_tags if s in text]
         problems = []
         if miss:
             problems.append("缺章节:" + ",".join(miss))
+        if leaked:
+            problems.append("上课稿混入只留md内容:" + ",".join(leaked))
         if 'w:outlineLvl w:val="0"' not in styles or 'w:outlineLvl w:val="2"' not in styles:
             problems.append("缺outlineLvl")
         if 'w:styleId="Note"' not in styles or 'w:styleId="StudentReply"' not in styles:
             problems.append("缺旁批样式")
-        if "pageBreakBefore" not in styles:
-            problems.append("缺pageBreakBefore")
+        if "pageBreakBefore" not in styles or 'Heading1Break' not in styles:
+            problems.append("缺教学过程另起页样式")
+        if 'InfoLine' not in doc:
+            problems.append('缺精简信息头')
+        if 'word/footer1.xml' not in names:
+            problems.append('缺页脚')
         if "v4" in text:
             problems.append("残留v4")
         if not names >= {"word/document.xml", "word/styles.xml", "[Content_Types].xml"}:
@@ -511,7 +596,7 @@ def _run_lesson_check(out_path, md_path, contract=''):
     if skill:
         cmd += ['--skill', skill]
     try:
-        r = subprocess.run(cmd, capture_output=True, text=True)
+        r = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace')
     except OSError as ex:
         print('  [提示] 调用 check_lesson.py 失败：%s' % ex)
         return
@@ -548,7 +633,7 @@ def _extract_blocks(md):
 
 
 def _image_para(rid, docpid, cx, cy, name):
-    s = '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="60" w:after="60"/></w:pPr>'
+    s = '<w:p><w:pPr><w:keepNext/><w:jc w:val="center"/><w:spacing w:before="60" w:after="60"/></w:pPr>'
     s += '<w:r><w:drawing>'
     s += '<wp:inline distT="0" distB="0" distL="0" distR="0"'
     s += ' xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">'
@@ -680,8 +765,9 @@ def make_docx_v9(md_path, out_path, ver):
     else:
         tmp_md = md_path
     stats = make_docx(tmp_md, out_path)
+    footer_title = re.split(r'\s*详案', lines[0].lstrip('# ').strip())[0].strip() if lines else ''
+    _patch_docx(out_path, imgs, ver, datetime.date.today().isoformat(), footer_title)
     if blocks:
-        _patch_docx(out_path, imgs, ver, datetime.date.today().isoformat())
         shutil.rmtree(tmpdir, ignore_errors=True)
         shutil.rmtree(os.path.dirname(tmp_md), ignore_errors=True)
     _verify_output(out_path, ver, bool(blocks))
@@ -690,19 +776,48 @@ def make_docx_v9(md_path, out_path, ver):
     return stats
 
 
-def _patch_docx(out_path, imgs, ver, today):
+
+def _footer_xml(title):
+    """页脚：课题＋第 PAGE 页 / 共 NUMPAGES 页（Word 域）。"""
+    t = _xml(title or '教案')
+    rpr = '<w:rPr><w:rFonts w:ascii="Times New Roman" w:eastAsia="宋体" w:hAnsi="Times New Roman"/><w:color w:val="808080"/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr>'
+    def run(text):
+        return '<w:r>' + rpr + '<w:t xml:space="preserve">' + text + '</w:t></w:r>'
+    def field(instr, placeholder):
+        return ('<w:r>' + rpr + '<w:fldChar w:fldCharType="begin"/></w:r>'
+                + '<w:r>' + rpr + '<w:instrText xml:space="preserve"> ' + instr + ' </w:instrText></w:r>'
+                + '<w:r>' + rpr + '<w:fldChar w:fldCharType="separate"/></w:r>'
+                + run(placeholder)
+                + '<w:r>' + rpr + '<w:fldChar w:fldCharType="end"/></w:r>')
+    body = (run(t + '　｜　第 ') + field('PAGE', '1') + run(' 页 / 共 ')
+            + field('NUMPAGES', '1') + run(' 页'))
+    return ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            '<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+            '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>'
+            '<w:jc w:val="center"/><w:ind w:firstLineChars="0" w:firstLine="0"/></w:pPr>'
+            + body + '</w:p></w:ftr>')
+
+
+def _patch_docx(out_path, imgs, ver, today, footer_title=''):
     with zipfile.ZipFile(out_path) as z:
         parts = {n: z.read(n) for n in z.namelist()}
     doc = parts['word/document.xml'].decode('utf-8')
     styles = parts['word/styles.xml'].decode('utf-8')
     rels = parts['word/_rels/document.xml.rels'].decode('utf-8')
     ctypes = parts['[Content_Types].xml'].decode('utf-8')
+    parts['word/footer1.xml'] = _footer_xml(footer_title).encode('utf-8')
+    if 'rIdFooter1' not in rels:
+        rels = rels.replace('</Relationships>', '<Relationship Id="rIdFooter1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/></Relationships>')
+    if 'word/footer1.xml' not in ctypes:
+        ctypes = ctypes.replace('</Types>', '<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>')
 
     root_old = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
     root_new = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
     doc = doc.replace(root_old, root_new, 1)
     doc = _reassign_styles(doc)
     doc = _preamble_to_checknote(doc)
+    if '<w:footerReference' not in doc:
+        doc = doc.replace('<w:sectPr>', '<w:sectPr><w:footerReference w:type="default" r:id="rIdFooter1"/>', 1)
 
     for i, info in enumerate(imgs):
         rid = 'rIdIM' + str(i + 1)
@@ -764,6 +879,8 @@ def _verify_output(out_path, ver, expect_media):
         probs.append('缺 BoardMark 样式')
     if 'ProvenanceNote' not in doc or (ver != '版本未知' and ver not in doc):
         probs.append('缺生成信息块或版本不符')
+    if 'word/footer1.xml' not in names or 'w:footerReference' not in doc:
+        probs.append('缺页脚或页码域')
     if probs:
         raise SystemExit('自检失败 %s：%s' % (os.path.basename(out_path), '; '.join(probs)))
 

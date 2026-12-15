@@ -1,6 +1,6 @@
 # 依赖清单与自举（DEPENDENCIES.md）
 
-> 版本：v9.6.3｜适用技能：generate-9th-grade-physics-lesson-plan
+> 版本：v9.7.0｜适用技能：generate-9th-grade-physics-lesson-plan
 > 用途：换机器、换 DSH、或第一次运行本技能前，先读本文件并跑一次自检。
 > 自检/自举脚本：`scripts/check_deps.py`（检测；`--install` 补工作区脚本；`--sync-dist` 反向同步）。
 
@@ -23,7 +23,7 @@ python scripts/check_deps.py --sync-dist  # 改完工作区脚本后，同步回
 | 中文字体 | 板书 PNG 上的中文 | 存在 `simkai.ttf`/`simhei.ttf` 或 Noto CJK | Windows 字体在 `C:/Windows/Fonts/`；缺失则退化为 DejaVu，中文可能显示为方框 |
 | 工作区脚本 | 实际干活 | 见 `check_deps.py` 的 WS_SCRIPTS 清单 | `check_deps.py --install` 从 `scripts/dist/` 补齐；缺失则对应功能不可用 |
 | SKILL.md | 版本标注（读 frontmatter） | 运行入口（目录联接/软链）或权威源 | 读不到时 docx 写「版本未知」，不阻断生成 |
-| check_research.py | 备课调研完成度校验（纯标准库） | `scripts/check_research.py` | 缺失则技能侧调研校验不可用；不进 WS_SCRIPTS、不进 dist |
+| check_research.py | 练习课／讲评课旧调研的完成度校验（纯标准库）；新授课、复习课不用 | `scripts/check_research.py` | 缺失则旧练习课调研校验不可用；不进 WS_SCRIPTS、不进 dist |
 | check_lesson.py | 教案成品校验：板书规格、内嵌图、版本块、文件名、用时（纯标准库） | `scripts/check_lesson.py` | 缺失则 v9 只提示不中断生成；同样不进 WS_SCRIPTS/dist |
 
 ## 2. 可选项

@@ -19,8 +19,7 @@
     "segments",
     "boards",
     "student_sheets",
-    "deck_pages",
-    "sources"
+    "deck_pages"
   ],
   "properties": {
     "id": {
@@ -73,8 +72,7 @@
     "objectives": {
       "type": "array",
       "minItems": 4,
-      "maxItems": 12,
-      "description": "教学目标，四维度每维至少 1 条",
+      "description": "教学目标，四维度每维至少 1 条；条数和字数按本课内容定，不固定",
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -94,8 +92,7 @@
           "text": {
             "type": "string",
             "minLength": 4,
-            "maxLength": 80,
-            "description": "学生视角、可测可评的单句；含条件或标准的句子 ≤40 字"
+            "description": "学生视角、可测可评；条件和标准不删；不卡单句字数"
           }
         }
       }
@@ -135,6 +132,19 @@
               "作业",
               "讲评"
             ]
+          },
+          "purpose": {
+            "type": "string",
+            "minLength": 1,
+            "description": "这段时间做什么（新版必填）"
+          },
+          "deck_pages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "此环节使用哪些课件页；不用课件写 []（新版必填）"
           }
         }
       }
@@ -359,6 +369,297 @@
           "description": "必做实验编号（如「湖南省21项第7项」）；不涉及实验填 null 或省略"
         }
       }
+    },
+    "lesson_type": {
+      "enum": [
+        "新授课",
+        "复习课"
+      ],
+      "description": "新版课型标记。带此行即按新版19键与明细字段校验；旧文件无此项时继续按旧六组兼容校验"
+    },
+    "research_evidence": {
+      "type": "array",
+      "minItems": 1,
+      "description": "并入安排的轻量调研证据（不另出摘要）。每个关键疑问有可用做法，或写明没找到／不适用。",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "aspect",
+          "question",
+          "finding",
+          "source",
+          "date",
+          "decision",
+          "usage"
+        ],
+        "properties": {
+          "aspect": {
+            "enum": [
+              "重难点",
+              "易错易混易漏",
+              "一线突破法",
+              "时间与详略",
+              "学生参与",
+              "板书参考",
+              "课时常见安排"
+            ],
+            "description": "七个调研方向之一"
+          },
+          "question": {
+            "type": "string",
+            "minLength": 1,
+            "description": "要解决的具体疑问"
+          },
+          "finding": {
+            "type": "string",
+            "minLength": 1,
+            "description": "查到的可用做法、短摘录或数据；找不到也如实写"
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "description": "公开链接或本地文件及页码／段落等位置"
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-?[0-9]{2}-?[0-9]{2}$",
+            "description": "看的／取的日期"
+          },
+          "decision": {
+            "enum": [
+              "采用",
+              "不采用",
+              "待定",
+              "没找到"
+            ],
+            "description": "采用、不采用、待定、没找到"
+          },
+          "usage": {
+            "type": "string",
+            "minLength": 1,
+            "description": "用在哪一环节；为什么采用或不采用，或为何待定／没找到"
+          }
+        }
+      }
+    },
+    "focus_points": {
+      "type": "array",
+      "minItems": 1,
+      "description": "重难点明细：按本课实际，不限固定条数。每条都有突破与过关证据。",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "point",
+          "why",
+          "bottleneck",
+          "segment",
+          "deck_pages",
+          "breakthrough",
+          "success_check"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "重点",
+              "难点"
+            ]
+          },
+          "point": {
+            "type": "string",
+            "minLength": 1,
+            "description": "对应的知识点或题型"
+          },
+          "why": {
+            "type": "string",
+            "minLength": 1,
+            "description": "为什么是重点／难点"
+          },
+          "bottleneck": {
+            "type": "string",
+            "minLength": 1,
+            "description": "学生具体卡在哪里"
+          },
+          "segment": {
+            "type": "string",
+            "minLength": 1,
+            "description": "对应的教学环节名，须与 segments 的名称一致"
+          },
+          "deck_pages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "本项对应或使用的课件页（用页格式如 第2—4页）；不用课件写 []"
+          },
+          "breakthrough": {
+            "type": "string",
+            "minLength": 1,
+            "description": "教师具体怎么做：问题、例子、对比、演示、类比、分步、练习、纠错等"
+          },
+          "success_check": {
+            "type": "string",
+            "minLength": 1,
+            "description": "怎么看出学生已经过关"
+          }
+        }
+      }
+    },
+    "evaluation_evidence": {
+      "type": "array",
+      "minItems": 4,
+      "description": "评价证据：四维度每维至少1条，写清看什么、让学生做什么、落在哪。",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "dimension",
+          "look_for",
+          "student_task",
+          "segment",
+          "deck_pages"
+        ],
+        "properties": {
+          "dimension": {
+            "enum": [
+              "物理观念",
+              "科学思维",
+              "科学探究",
+              "科学态度与责任"
+            ]
+          },
+          "look_for": {
+            "type": "string",
+            "minLength": 1,
+            "description": "看学生的什么表现或结果能证明达成"
+          },
+          "student_task": {
+            "type": "string",
+            "minLength": 1,
+            "description": "让学生做什么任务"
+          },
+          "segment": {
+            "type": "string",
+            "minLength": 1,
+            "description": "对应的教学环节名"
+          },
+          "deck_pages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "本项对应或使用的课件页（用页格式如 第2—4页）；不用课件写 []"
+          }
+        }
+      }
+    },
+    "new_teacher_notes": {
+      "type": "array",
+      "description": "新教师五类补丁：错讲／漏讲／讲不明白／不形象具体易懂／不能让学生产生兴趣；只写本课真有风险、有依据的，可为空列表。",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "risk",
+          "manifestation",
+          "fix",
+          "segment",
+          "deck_pages",
+          "basis"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "错讲",
+              "漏讲",
+              "讲不明白",
+              "不形象具体易懂",
+              "不能让学生产生兴趣"
+            ]
+          },
+          "risk": {
+            "type": "string",
+            "minLength": 1,
+            "description": "会在哪里出错、遗漏或讲不清"
+          },
+          "manifestation": {
+            "type": "string",
+            "minLength": 1,
+            "description": "具体表现是什么"
+          },
+          "fix": {
+            "type": "string",
+            "minLength": 1,
+            "description": "怎么补、教师具体怎么做"
+          },
+          "segment": {
+            "type": "string",
+            "minLength": 1,
+            "description": "对应的教学环节名"
+          },
+          "deck_pages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "本项对应或使用的课件页（用页格式如 第2—4页）；不用课件写 []"
+          },
+          "basis": {
+            "type": "string",
+            "minLength": 1,
+            "description": "依据（课件页、学情或调研记录等）"
+          }
+        }
+      }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "not": {
+          "required": [
+            "lesson_type"
+          ]
+        }
+      },
+      "then": {
+        "required": [
+          "sources"
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "lesson_type"
+        ]
+      },
+      "then": {
+        "required": [
+          "lesson_type",
+          "research_evidence",
+          "focus_points",
+          "evaluation_evidence",
+          "new_teacher_notes"
+        ],
+        "properties": {
+          "segments": {
+            "type": "array",
+            "items": {
+              "required": [
+                "purpose",
+                "deck_pages"
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
 }

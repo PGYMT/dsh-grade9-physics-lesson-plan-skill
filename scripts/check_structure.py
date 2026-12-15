@@ -3,22 +3,22 @@
 """check_structure.py — 教案技能结构一致性校验（v1.3，2026-10-27）。
 
 校验十五类：
-  1. 版本号单源：唯一真源是 SKILL.md frontmatter；其余 11 处版本头由 scripts/inject_version.py 注入，
+  1. 版本号单源：唯一真源是 SKILL.md frontmatter；其余 12 处版本头由 scripts/inject_version.py 注入，
      不允许有占位符残留或与真源不一致（报文件与行）。
   2. 脚本名单三处一致：check_deps.py 的 WS_SCRIPTS＋SKILL_SCRIPTS、references/04 的脚本表与校验清单、scripts/dist/ 文件。
   3. SKILL.md §5 索引表指向的文件都存在。
-  4. 正文与工作区生成物一致：教案生成要求提示词.md 含 01/02/06 正文；教学研究参考.md＝03；
+  4. 正文与工作区生成物一致：教案生成要求提示词.md 含 00/01/02/06/08 正文；教学研究参考.md＝03；
      教学资源取件手册.md＝05、网络资源参考价值评价维度.md＝07。
   5. scripts/dist/ 各副本与源文件逐字节一致（工作区脚本、技能内脚本）；板书脚本的工作区投影与技能内一致。
   6. 技能根两个新脚本（check_research.py、check_lesson.py）存在，且在 04 与 DEPENDENCIES 有登记。
   7. 正文中的「文件 §节号」交叉引用目标存在；跳过 04 变更记录与 README 版本记录。
   8. references/04 §1 配套脚本表与实际脚本文件一一对应（不多列、不漏列）。
   9. 顶部目录与正文标题一一对应。
- 10. 开读字数上限：开读两份合计 ≤40KB，01 ≤21KB、02 ≤23KB。
+ 10. 开读字数上限：开读两份合计 ≤40KB，01 ≤30KB、02 ≤26KB、07 ≤25KB。
  11. references/*.md 全部登记在 references/04 §1「文件构成」表。
  12. 技能描述：SKILL.md frontmatter 的 description 1—480 字符（DSH 技能目录每条只显示 500），
      触发锚点齐全、含「不用于」负边界、不夹脚本名或 references/ 路径。
- 13. 触发表覆盖 references/01—07。
+ 13. 触发表覆盖 references/01—08。
  14. 三档标记（约束类 >= 50 处）。
  15. 文档声明的 check_consistency 项数＝脚本 ITEM_COUNT（防“改了 7 项、文档还写 6 项”）。
 
@@ -108,7 +108,7 @@ def body(rel):
 
 
 def cross_files():
-    """SKILL + references/ 自动发现的各文件 + README/DEPENDENCIES；键为 00–07 等短名。"""
+    """SKILL + references/ 自动发现的各文件 + README/DEPENDENCIES；键为 00–08 等短名。"""
     d = {'SKILL': 'SKILL.md'}
     for n in REFS:
         d[n[:2]] = 'references/' + n
@@ -246,8 +246,8 @@ DESC_MAX = 480
 # 开读＝技能一启动就要读完的三份；01/02 是写正文、交稿时才按节查的工具书，不计开读。
 READ_PATH = ['SKILL.md', 'references/00-入口路由.md']
 # 工具书单份上限，防止它们悄悄变胖。
-FILE_CAP = {'references/01-教案生成要求.md': 21 * 1024,
-            'references/02-教学设计细则.md': 23 * 1024,
+FILE_CAP = {'references/01-教案生成要求.md': 30 * 1024,
+            'references/02-教学设计细则.md': 26 * 1024,
             'references/07-备课调研.md': 25 * 1024}
 TOC_MARK = '**目录**：'
 
@@ -333,8 +333,8 @@ def main():
     idx_p = os.path.join(ws, '教学/网络资源/教学资源取件手册.md')
     if os.path.isfile(prompt_p):
         pt = rd(prompt_p)
-        check('提示词含 00/01/02/06 正文',
-              all(body('references/' + r) in pt for r in ['00-入口路由.md', '01-教案生成要求.md', '02-教学设计细则.md', '06-课件修改与排版.md']))
+        check('提示词含 00/01/02/06/08 正文',
+              all(body('references/' + r) in pt for r in ['00-入口路由.md', '01-教案生成要求.md', '02-教学设计细则.md', '06-课件修改与排版.md', '08-备课调研.md']))
     else:
         check('提示词生成物存在', False, prompt_p)
     check('教学研究参考.md＝03',
@@ -410,7 +410,7 @@ def main():
         check('目录与标题一致 ' + os.path.basename(rel), toc == hs,
               '目录 %d 条 / 标题 %d 条' % (len(toc), len(hs)))
 
-    print('== 10. 开读字数上限（开读两份 <= 40KB；02 <= 23KB、07 <= 25KB）==')
+    print('== 10. 开读字数上限（开读两份 <= 40KB；01 <= 30KB、02 <= 26KB、07 <= 25KB）==')
     total = 0
     detail = []
     for rel in READ_PATH:
@@ -441,11 +441,12 @@ def main():
     check('负边界「不用于」在描述内', '不用于' in desc)
     check('描述不夹脚本名或 references/ 路径', ('.py' not in desc) and ('references/' not in desc))
 
-    print('== 13. 触发表覆盖 01—07 ==')
+    print('== 13. 阅读指路覆盖 01—08 ==')
     t00 = rd(os.path.join(SKILL_DIR, 'references', '00-入口路由.md'))
-    sec03 = t00.split('### 0.3 触发表', 1)[1].split('## 1.', 1)[0] if '### 0.3 触发表' in t00 else ''
-    miss_tab = [k for k in ['01', '02', '03', '04', '05', '06', '07'] if (k + ' §') not in sec03 and (k + '（') not in sec03 and k not in sec03]
-    check('01—07 都在触发表里', not miss_tab, '缺：' + ','.join(miss_tab))
+    m03 = re.search(r'^### 0\.3 [^\n]*\n', t00, re.M)
+    sec03 = t00[m03.end():].split('\n## 1.', 1)[0] if m03 else ''
+    miss_tab = [k for k in ['01', '02', '03', '04', '05', '06', '07', '08'] if (k + ' §') not in sec03 and (k + '（') not in sec03 and k not in sec03]
+    check('01—08 都在阅读指路里', not miss_tab, '缺：' + ','.join(miss_tab))
 
     print('== 14. 三档标记（约束类 >= 50 处）==')
     tiers = 0

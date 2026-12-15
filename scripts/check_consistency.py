@@ -10,8 +10,9 @@
   1. 环节标题数：md 里「### 环节…」的条数＝契约 segments 条数；
   2. 各环节用时逐条：md 每个环节标题里的（约N分钟）＝契约里该环节的 minutes；
   3. 板书块数：md 里「## 板N」或「## 左板／## 右板」的块数＝契约 boards.count；
-  4. 参考资料覆盖甲/乙级来源：契约里 level 为甲或乙的每条来源，其 url 必须出现在
-     md「九、参考资料」一节（只覆盖契约里最高两级，丙级不强制）；
+  4. 参考资料覆盖甲/乙级来源：仅旧版契约判。契约里 level 为甲或乙的每条来源，其 url 必须出现在
+     md「九、参考资料」一节（只覆盖契约里最高两级，丙级不强制）；带 lesson_type 的新版跳过此项，
+     调研证据由 check_contract.py 第7项查；
   5. 文件名与 id 匹配：md 文件名＝section＋title＋"-"＋version_tag；
   6. 必做实验（仅当契约填了 curriculum_ref.required_experiment）：segments 里要有 kind 为「实验」的环节；
   7. 版式来源（仅当契约填了 boards.style_source）：md 里要有「> 版式来源：…」一行且写着同一出处。
@@ -192,12 +193,17 @@ def main():
     item('板书块数', ok3, 'md 板N %d 个（board 围栏 %d 个），契约 count=%s'
          % (len(units), fences, want_cnt))
 
-    srcs = [s for s in d.get('sources', []) if isinstance(s, dict)]
-    must = [s for s in srcs if s.get('level') in ('甲', '乙')]
-    lack = [s for s in must if str(s.get('url', '')) not in refs]
-    item('参考资料覆盖甲/乙级来源', not lack,
-         ('缺 %d 条：' % len(lack)) + '；'.join(brief(s.get('url')) for s in lack[:3])
-         if lack else '甲/乙级 %d 条来源都在「九、参考资料」里' % len(must))
+    if 'lesson_type' in d:
+        NO[0] += 1
+        RESULTS.append(('参考资料覆盖甲/乙级来源', True))
+        print('  [SKIP] 第4项 新版调研证据的字段与采集标准由 check_contract.py 第7项查，不再要求旧来源等级覆盖')
+    else:
+        srcs = [s for s in d.get('sources', []) if isinstance(s, dict)]
+        must = [s for s in srcs if s.get('level') in ('甲', '乙')]
+        lack = [s for s in must if str(s.get('url', '')) not in refs]
+        item('参考资料覆盖甲/乙级来源', not lack,
+             ('缺 %d 条：' % len(lack)) + '；'.join(brief(s.get('url')) for s in lack[:3])
+             if lack else '甲/乙级 %d 条来源都在「九、参考资料」里' % len(must))
 
     sec = str(d.get('section', ''))
     title = str(d.get('title', ''))
