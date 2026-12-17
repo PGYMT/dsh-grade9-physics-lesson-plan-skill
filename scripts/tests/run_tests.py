@@ -13,6 +13,7 @@ check_consistency 用 1 份合格契约＋md 配对＋2 份违规配对（用时
 check_structure 用 3 条断言：ITEM_COUNT 可读、当前文档声明一致、拿 n+1 能抓出不一致。
 build_board_png 用 12 条断言（缩进保真／板头去括号／1:2:1 布局／单块虚线／缩进动像素／{框|…} 解析／图位算 3 行／表格能渲染／表格按自身行数计数／{框|…} 不被当成表格／行首 + 打生成标记／带 + 的图与不带 + 的不同）。
 docx 样本用技能内 scripts/build_docx.py 现场生成再拆改，不手搓 OOXML。
+extract_enbx 用自造小 enbx 验证逐页状态：初显 / 第1次点击（含同时）/ 第2次点击，及图片。
 退出码：0=全部符合预期；1=有样本未被判失败或正样本被误判。
 """
 import argparse
@@ -253,8 +254,8 @@ def research_tests(root):
 def base_md(boards=1, rows=4, note=True, boards_per_fence=1, last_rows=None):
     L = ['# 16.9 测试节', '',
          '> 依据：这段只留 md。', '',
-         '## 一、教材分析', '只留 md 的教材分析。', '',
-         '## 二、学情分析', '只留 md 的学情分析。', '',
+         '## 一、教材分析', '教材分析：本节测试分析（短）。', '',
+         '## 二、学情分析', '学情分析：学生已有基础（短）。', '',
          '## 三、教学目标', '- 学生能说出电流的方向。', '- 学生能由实物连接抽象出电路图并作出解释。', '',
          '## 四、教学重难点', '重点：电流方向。', '',
          '## 五、教学准备', '- 课件：测试用。', '',
@@ -322,7 +323,9 @@ def lesson_tests(root, ws):
         _docxml = z.read('word/document.xml').decode('utf-8')
         _footer = z.read('word/footer1.xml').decode('utf-8')
     _plain = re.sub('<[^>]+>', '', _docxml)
-    _ok('Word 去掉教材分析/学情分析/参考资料', all(x not in _plain for x in ['只留 md 的教材分析', '只留 md 的学情分析', '只留 md 的参考资料']))
+    _ok('Word 保留教材分析/学情分析（短），去掉参考资料',
+        all(x in _plain for x in ['教材分析：本节测试分析（短）。', '学情分析：学生已有基础（短）。'])
+        and '只留 md 的参考资料' not in _plain)
     _ok('Word 去掉待查/过渡/来源/普通意图/旧临时标签', all(x not in _plain for x in ['〔待查｜', '〔过渡｜', '〔来源｜', '〔意图｜', '〔追问｜']))
     _ok('Word 保留重要设计意图', '〔设计意图｜重要意图留Word〕' in _plain)
     _ok('Word 保留教学反思预设与生成信息块', '八、教学反思预设' in _plain and 'ProvenanceNote' in _docxml)
@@ -461,6 +464,61 @@ def lesson_tests(root, ws):
     m14 = os.path.join(mdd, name + '.md')
     open(m14, 'w', encoding='utf-8').write(base_md().replace('〔板书｜板1·1〕', '〔板书｜板1·x〕'))
     run('负样本：旁批序号还是占位符（板1·x）', 1, m14, docx, must_fail=6)
+
+
+
+def extract_tests(root):
+    print('===== extract_enbx.py 逐页状态 =====')
+    tool = os.path.join(SKILL_DIR, 'scripts', 'dist', '工具与方案__教程与脚本__extract_enbx.py')
+    if not os.path.isfile(tool):
+        print('[SKIP] 找不到 extract_enbx 分发副本：' + tool)
+        return
+    wdir = os.path.join(root, 'enbx_state')
+    os.makedirs(wdir, exist_ok=True)
+    enbx = os.path.join(wdir, '小样例.enbx')
+
+    def anim(aid, num, trig):
+        return ('<Animations><Animation><Type>FadeIn</Type><Id>%s</Id><Number>%s</Number>'
+                '<Category>Appearance</Category><Trigger>%s</Trigger><Duration>5000000</Duration>'
+                '</Animation></Animations>') % (aid, num, trig)
+
+    def shape(sid, text, y, a=''):
+        return ('<Shape><Id>%s</Id><X>10</X><Y>%s</Y><Width>200</Width><Height>30</Height>'
+                '<RichText><Text>%s</Text></RichText>%s</Shape>') % (sid, y, text, a)
+
+    s0 = ('<Slide><Id>s0</Id><Width>960</Width><Height>540</Height><Elements>'
+          + shape('st', '先看到的问题', 10)
+          + shape('a', '第一下出现', 100, anim('a1', 1, 'Click'))
+          + shape('b', '同时出现', 200, anim('a2', 2, 'Before'))
+          + ('<Picture><Id>p1</Id><X>10</X><Y>300</Y><Width>100</Width><Height>30</Height>'
+             '<PictureName>pic.png</PictureName>' + anim('a3', 3, 'Click') + '</Picture>')
+          + shape('c', '第三下出现', 400, anim('a4', 4, 'Click'))
+          + '</Elements></Slide>')
+    s1 = ('<Slide><Id>s1</Id><Width>960</Width><Height>540</Height><Elements>'
+          + shape('d', '第二页的文字', 20) + '</Elements></Slide>')
+    with zipfile.ZipFile(enbx, 'w') as z:
+        z.writestr('Slides/Slide_0.xml', s0)
+        z.writestr('Slides/Slide_1.xml', s1)
+    p = subprocess.run([sys.executable, tool, enbx, os.path.join(wdir, 'out')],
+                       capture_output=True, text=True, encoding='utf-8', errors='replace')
+    _ok('extract_enbx 跑通小样例', p.returncode == 0, p.stdout[-200:] + p.stderr[-200:])
+    sf = os.path.join(wdir, 'out', '小样例-逐页状态.md')
+    if not os.path.isfile(sf):
+        _ok('extract_enbx 生成逐页状态', False, sf)
+        return
+    st = open(sf, encoding='utf-8').read()
+    _ok('逐页状态：初显有静态文字', '【刚放出这页】' in st and '先看到的问题' in st)
+    p1 = st.split('## 第 1 页')[1].split('## 第 2 页')[0]
+    pre = p1.split('【第 1 次点击】')[0]
+    c1 = p1.split('【第 1 次点击】')[1].split('【第 2 次点击】')[0]
+    c2 = p1.split('【第 2 次点击】')[1].split('【第 3 次点击】')[0]
+    c3 = p1.split('【第 3 次点击】')[1]
+    _ok('逐页状态：动画前不把点击后才出现的内容当初显',
+        '先看到的问题' in pre and '第一下出现' not in pre and '第三下出现' not in pre)
+    _ok('逐页状态：第 1 次点击含同时动画', '第一下出现' in c1 and '同时出现' in c1 and '第三下出现' not in c1)
+    _ok('逐页状态：第 2 次点击是图片', '图片：pic.png' in c2 and '第三下出现' not in c2)
+    _ok('逐页状态：第 3 次点击有第三种文字', '第三下出现' in c3)
+    _ok('逐页状态：第 2 页静态文字', '第二页的文字' in st.split('## 第 2 页')[1])
 
 
 CHECK_CONTRACT = os.path.join(SKILL_DIR, 'scripts', 'check_contract.py')
@@ -879,6 +937,7 @@ def main():
     try:
         research_tests(root)
         lesson_tests(root, a.workspace)
+        extract_tests(root)
         contract_tests(root)
         consistency_tests(root)
         structure_tests()

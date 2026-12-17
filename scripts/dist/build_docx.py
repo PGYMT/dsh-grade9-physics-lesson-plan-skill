@@ -4,8 +4,8 @@
 
 由工作区旧脚本合并而来；板书图渲染由同目录 build_board_png.py 提供（Pillow）。
 
-2026-12-16 交付改版：Word 是上课用稿。只写三教学目标／四重难点简写／五教学准备／六教学过程／
-七板书完整设计／八教学反思预设与生成信息块；教材分析、学情分析、参考资料、调研记录、
+2026-12-17 交付改版：Word 留一、教材分析／二、学情分析（各短）／三教学目标／四重难点简写／
+五教学准备／六教学过程／七板书完整设计／八教学反思预设与生成信息块；参考资料、调研记录、
 待查／过渡／来源／素材／设备／课件插页等只留 md。旁批只收十类：重点、难点、易错、易混、
 前概念、预设、课件、板书、安全、重要设计意图；普通〔意图〕只留 md。
 
@@ -294,7 +294,7 @@ def is_sep_row(cells: list[str]) -> bool:
     )
 
 
-OMIT_SECTION_NAMES = {'教材分析', '学情分析', '参考资料'}
+OMIT_SECTION_NAMES = {'参考资料'}
 WORD_KEEP_NOTE_TYPES = {'重点', '难点', '易错', '易混', '前概念', '预设', '课件', '板书', '安全', '设计意图'}
 
 
@@ -342,7 +342,7 @@ def convert(md_text: str) -> tuple[str, dict]:
         stripped = raw.strip()
 
         if skip_section:
-            # Word 上课稿不收教材分析、学情分析、参考资料；到下一个二级标题止
+            # Word 上课稿不收参考资料；到下一个二级标题止
             if stripped.startswith("## ") and not stripped.startswith("### "):
                 skip_section = False
             else:
@@ -482,9 +482,9 @@ def out_for(md_path: str) -> str:
 
 def verify(paths: list[str]) -> int:
     ok = True
-    need = ["三、教学目标", "四、教学重难点", "五、教学准备",
+    need = ["一、教材分析", "二、学情分析", "三、教学目标", "四、教学重难点", "五、教学准备",
             "六、教学过程", "七、板书完整设计", "八、教学反思预设"]
-    omit = ["一、教材分析", "二、学情分析", "九、参考资料"]
+    omit = ["九、参考资料"]
     md_only_tags = ["〔待查｜", "〔过渡｜", "〔来源｜", "〔素材｜", "〔设备｜", "〔课件插页｜", "〔数据来源｜", "〔意图｜"]
     for out in paths:
         try:
