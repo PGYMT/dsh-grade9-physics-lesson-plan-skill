@@ -6,7 +6,7 @@
 其余位置的文件头都写 `> 版本：v{{VERSION}}`，由本脚本注入：
   1. SKILL.md 正文首行
   2. README.md、DEPENDENCIES.md
-  3. references/ 下自动发现的 00–08 各文件头
+  3. references/ 下自动发现的 00–09 各文件头
 历史记录（references/04 §6 变更记录、README 版本记录）不参与注入。
 
 用法：

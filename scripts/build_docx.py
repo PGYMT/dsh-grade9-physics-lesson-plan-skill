@@ -14,8 +14,8 @@
 字体字号、段距等是生成器默认，可按需调整；硬要求是真 OOXML、可导航、可读、不重叠裁切。
 
 增强层：把 ```board 围栏渲染成板书 PNG 居中嵌入；板书旁批红色，其他旁批灰色；在分节符前
-写两行生成信息；生成后自检图片三件套、版本块、Word 内容边界、信息头与页脚；可再调用
-check_lesson.py 复核板书规格；--contract 时一并跑契约↔正文一致校验。失败只提示，不中断生成。
+写两行生成信息；生成后自检图片三件套、版本块、Word 内容边界、信息头与页脚；随后自动调用
+check_lesson.py 复核板书规格（失败或调不到都返回非零，Word 已写出也不算可交付）；--contract 时可一并跑一致校验。
 
 用法（与合并前的 v9 完全一致的旧接口）：
   python build_docx.py <a.md> [b.md…]          # 只处理显式给出的 md
@@ -588,8 +588,8 @@ def _run_lesson_check(out_path, md_path, contract=''):
     skill = _skill_dir()
     p = os.path.join(skill, 'scripts', 'check_lesson.py') if skill else ''
     if not p or not os.path.isfile(p):
-        print('  [提示] 未找到 check_lesson.py（路径：%s），跳过板书规格校验' % (p or '未定位技能目录'))
-        return
+        print('  [失败] 未找到 check_lesson.py（路径：%s）；成品没有过关，不能交付' % (p or '未定位技能目录'))
+        return False
     cmd = [sys.executable, p, '--docx', out_path, '--md', md_path]
     if contract:
         cmd += ['--contract', contract]
@@ -598,11 +598,13 @@ def _run_lesson_check(out_path, md_path, contract=''):
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace')
     except OSError as ex:
-        print('  [提示] 调用 check_lesson.py 失败：%s' % ex)
-        return
+        print('  [失败] 调用 check_lesson.py 失败：%s；成品不能交付' % ex)
+        return False
     print(r.stdout.rstrip())
     if r.returncode != 0:
-        print('  [提示] check_lesson.py 有失败项（见上），不中断 docx 生成')
+        print('  [失败] check_lesson.py 有失败项（见上）；Word 已写出但不算可交付。改 md 后重跑 build_docx.py。')
+        return False
+    return True
 
 
 def _xml(s):
@@ -984,12 +986,14 @@ def main():
         for md in mds:
             print('  %s -> %s' % (md, _out_path(md, ns)))
         return 0
+    failed = 0
     for md in mds:
         out = _out_path(md, ns)
         stats = make_docx_v9(md, out, ver)
         print('[写出]', os.path.basename(out), stats, '技能版本', ver)
-        _run_lesson_check(out, md, ns.contract)
-    return 0
+        if not _run_lesson_check(out, md, ns.contract):
+            failed += 1
+    return 1 if failed else 0
 
 
 if __name__ == '__main__':

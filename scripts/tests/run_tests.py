@@ -315,6 +315,7 @@ def lesson_tests(root, ws):
     p = subprocess.run([sys.executable, build, '--dir', mdd], capture_output=True, text=True, encoding='utf-8', errors='replace', env=env)
     docx = os.path.join(ch_dir, name + '.docx')
     _ok('build_docx.py 正式生成样例退出0', p.returncode == 0)
+    _ok('build_docx.py 内嵌 check_lesson 9 项通过', '结果：9 项，失败 0 项' in p.stdout)
     if p.returncode != 0:
         print(p.stdout[-800:])
         print(p.stderr[-800:])
@@ -331,6 +332,18 @@ def lesson_tests(root, ws):
     _ok('Word 保留教学反思预设与生成信息块', '八、教学反思预设' in _plain and 'ProvenanceNote' in _docxml)
     _ok('Word 只有教学过程另起页且有信息头、教师行样式', _docxml.count('w:val="Heading1Break"') == 1 and 'w:val="InfoLine"' in _docxml and 'w:val="TeacherLine"' in _docxml)
     _ok('Word 有课题＋页码页脚', 'w:footerReference' in _docxml and 'PAGE' in _footer and 'NUMPAGES' in _footer)
+
+    # build_docx 真门：check_lesson 失败时命令必须返回非零（Word 写出也不算可交付）
+    gate_dir = os.path.join(root, '教学/教案', '测试章-闸门')
+    gate_mdd = os.path.join(gate_dir, 'md文件')
+    os.makedirs(gate_mdd, exist_ok=True)
+    gate_md = os.path.join(gate_mdd, name + '.md')
+    open(gate_md, 'w', encoding='utf-8').write(base_md(boards=3))
+    gate_docx = os.path.join(gate_dir, name + '.docx')
+    pg = subprocess.run([sys.executable, build, '--dir', gate_mdd], capture_output=True, text=True, encoding='utf-8', errors='replace', env=env)
+    _ok('build_docx.py：check_lesson 失败时返回非零', pg.returncode != 0, 'rc=%s' % pg.returncode)
+    _ok('build_docx.py：失败时说明 Word 不算可交付', '不算可交付' in pg.stdout)
+    _ok('build_docx.py：失败时 Word 仍写出供修正', os.path.isfile(gate_docx))
 
     if not os.path.isfile(docx):
         print('[SKIP] build_docx.py 未生成 docx，跳过 check_lesson 测试')
@@ -806,6 +819,15 @@ def structure_tests():
     _ok('结构检查：ITEM_COUNT 是正整数', isinstance(n, int) and n > 0, '  n=%s' % n)
     _ok('结构检查：当前文档的项数声明与 ITEM_COUNT 一致', not cs.item_count_missing(n))
     _ok('结构检查：项数不一致能抓出（用 n+1 模拟）', bool(cs.item_count_missing(n + 1)))
+    head = '| 编号 | 检查内容 | 触发时点 | 方式 | 落点 |' + NL + '|---|---|---|---|---|' + NL
+    good = head + '| J01 | 测试 | G1 | 人读 | lesson.json；回执 J01 |' + NL
+    _ok('台账：当前 09 表通过结构校验', not cs.ledger_problems())
+    _ok('台账：最小合法行通过', not cs.ledger_problems(good))
+    _ok('台账：重复编号能抓出', any('重复' in p for p in cs.ledger_problems(good + '| J01 | 重复 | G1 | 人读 | lesson.json；回执 J01 |' + NL)))
+    _ok('台账：缺触发点能抓出', any('触发' in p for p in cs.ledger_problems(head + '| J01 | 测试 | 无 | 人读 | lesson.json；回执 J01 |' + NL)))
+    _ok('台账：缺落点能抓出', any('落点' in p for p in cs.ledger_problems(head + '| J01 | 测试 | G1 | 人读 | |' + NL)))
+    _ok('台账：机器项没有脚本落点能抓出', any('机器项' in p for p in cs.ledger_problems(head + '| J01 | 测试 | G1 | 机器 | lesson.json |' + NL)))
+    _ok('台账：引用号和 00/SKILL 同批校验当前通过', not cs.ledger_reference_problems())
 
 
 def render_tests(root):

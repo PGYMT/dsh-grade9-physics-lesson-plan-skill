@@ -1,26 +1,27 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""check_structure.py — 教案技能结构一致性校验（v1.3，2026-10-27）。
+"""check_structure.py — 教案技能结构一致性校验（v1.4，2026-12-17）。
 
-校验十五类：
-  1. 版本号单源：唯一真源是 SKILL.md frontmatter；其余 12 处版本头由 scripts/inject_version.py 注入，
+校验十六类：
+  1. 版本号单源：唯一真源是 SKILL.md frontmatter；其余版本头由 scripts/inject_version.py 注入，
      不允许有占位符残留或与真源不一致（报文件与行）。
   2. 脚本名单三处一致：check_deps.py 的 WS_SCRIPTS＋SKILL_SCRIPTS、references/04 的脚本表与校验清单、scripts/dist/ 文件。
   3. SKILL.md §5 索引表指向的文件都存在。
-  4. 正文与工作区生成物一致：教案生成要求提示词.md 含 00/01/02/06/08 正文；教学研究参考.md＝03；
+  4. 正文与工作区生成物一致：教案生成要求提示词.md 含 00/01/02/06/08/09 正文；教学研究参考.md＝03；
      教学资源取件手册.md＝05、网络资源参考价值评价维度.md＝07。
   5. scripts/dist/ 各副本与源文件逐字节一致（工作区脚本、技能内脚本）；板书脚本的工作区投影与技能内一致。
   6. 技能根两个新脚本（check_research.py、check_lesson.py）存在，且在 04 与 DEPENDENCIES 有登记。
   7. 正文中的「文件 §节号」交叉引用目标存在；跳过 04 变更记录与 README 版本记录。
   8. references/04 §1 配套脚本表与实际脚本文件一一对应（不多列、不漏列）。
   9. 顶部目录与正文标题一一对应。
- 10. 开读字数上限：开读两份合计 ≤40KB，01 ≤30KB、02 ≤26KB、07 ≤25KB。
+ 10. 字数上限：开读两份合计 ≤40KB，01 ≤30KB、02 ≤26KB、07 ≤25KB、09 ≤16KB。
  11. references/*.md 全部登记在 references/04 §1「文件构成」表。
  12. 技能描述：SKILL.md frontmatter 的 description 1—480 字符（DSH 技能目录每条只显示 500），
      触发锚点齐全、含「不用于」负边界、不夹脚本名或 references/ 路径。
- 13. 触发表覆盖 references/01—08。
+ 13. 阅读指路覆盖 references/01—09。
  14. 三档标记（约束类 >= 50 处）。
  15. 文档声明的 check_consistency 项数＝脚本 ITEM_COUNT（防“改了 7 项、文档还写 6 项”）。
+ 16. 09 检查台账：编号唯一、每号有触发点与落点、机器项点名脚本；引用的号都存在；00 §1 与 SKILL §3.1 引用同一批号。
 
 用法：
   python scripts/check_structure.py [--workspace DIR]
@@ -108,7 +109,7 @@ def body(rel):
 
 
 def cross_files():
-    """SKILL + references/ 自动发现的各文件 + README/DEPENDENCIES；键为 00–08 等短名。"""
+    """SKILL + references/ 自动发现的各文件 + README/DEPENDENCIES；键为 00–09 等短名。"""
     d = {'SKILL': 'SKILL.md'}
     for n in REFS:
         d[n[:2]] = 'references/' + n
@@ -192,6 +193,112 @@ def item_count_missing(n):
             if (needle % n) not in rd(os.path.join(SKILL_DIR, rel))]
 
 
+LEDGER_REL = 'references/09-检查台账.md'
+LEDGER_ID_RE = re.compile(r'(?<![A-Za-z0-9])J\d{2,3}(?![0-9])')
+LEDGER_HEAD = ['编号', '检查内容', '触发时点', '方式', '落点']
+
+
+def ledger_table(text=None):
+    """读 09 的检查表：返回 [(编号, [5 cells])]；找不到表头返回 None。"""
+    if text is None:
+        p = os.path.join(SKILL_DIR, LEDGER_REL)
+        if not os.path.isfile(p):
+            return None
+        text = rd(p)
+    lines = text.splitlines()
+    head = None
+    for i, ln in enumerate(lines):
+        if not ln.lstrip().startswith('|'):
+            continue
+        cells = [c.strip() for c in ln.strip().strip('|').split('|')]
+        if cells == LEDGER_HEAD:
+            head = i
+            break
+    if head is None:
+        return None
+    rows = []
+    for ln in lines[head + 2:]:
+        if not ln.lstrip().startswith('|'):
+            break
+        cells = [c.strip() for c in ln.strip().strip('|').split('|')]
+        rows.append((cells[0] if cells else '', cells))
+    return rows
+
+
+def ledger_ids(text=None):
+    return [ident for ident, _ in (ledger_table(text) or [])]
+
+
+def ledger_problems(text=None):
+    """检查 09 表：编号唯一、每号有检查内容、G1—G8 触发点、合法方式、落点；机器项落点点名脚本。"""
+    rows = ledger_table(text)
+    if rows is None:
+        return ['找不到 09 检查台账表头（编号｜检查内容｜触发时点｜方式｜落点）']
+    if not rows:
+        return ['台账没有检查行']
+    problems = []
+    seen = set()
+    gates = ('G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7', 'G8')
+    for ident, cells in rows:
+        if len(cells) != 5:
+            problems.append('%s：列数不是 5（%d 列）' % (ident or '?', len(cells)))
+            continue
+        ident, content, trigger, method, landing = cells
+        if not re.fullmatch(r'J\d{2,3}', ident):
+            problems.append('编号不符 Jnn：%s' % ident)
+        if ident in seen:
+            problems.append('编号重复：%s' % ident)
+        seen.add(ident)
+        if not content or content in ('—', '-'):
+            problems.append('%s：检查内容空' % ident)
+        gs = [g for g in re.findall(r'G\d+', trigger)]
+        if not gs:
+            problems.append('%s：触发时点没有 G1—G8' % ident)
+        badg = [g for g in gs if g not in gates]
+        if badg:
+            problems.append('%s：触发点超出 G1—G8：%s' % (ident, '、'.join(badg)))
+        method = method.replace(' ', '')
+        if method not in ('机器', '人读', '机器＋人读'):
+            problems.append('%s：方式须为 机器／人读／机器＋人读，实际 %s' % (ident, method))
+        if not landing or landing in ('—', '-', '待定') or len(landing) < 4:
+            problems.append('%s：落点空或太短' % ident)
+        if '机器' in method and not re.search(r'(check_contract|check_consistency|check_lesson|build_docx|render_docx_check)', landing):
+            problems.append('%s：机器项落点没有点名脚本项' % ident)
+    return problems
+
+
+def ledger_reference_problems():
+    """检查 09 被引用与同步：文档里出现的 J 号必须在台账；00 §1 和 SKILL §3.1 都要引用整批号。"""
+    ids = set(ledger_ids())
+    if not ids:
+        return ['读不到 09 检查台账的编号']
+    bad = []
+    for key, rel in CROSS_FILES.items():
+        p = os.path.join(SKILL_DIR, rel)
+        if not os.path.isfile(p):
+            continue
+        for no, line in live_lines(rd(p), CROSS_STOPS.get(key)):
+            for m in LEDGER_ID_RE.finditer(line):
+                if m.group(0) not in ids:
+                    bad.append('%s:%d 引用了不存在的 %s' % (rel, no, m.group(0)))
+    specs = [
+        ('SKILL.md', '### 3.1 ', '\n### 3.2 '),
+        ('references/00-入口路由.md', '## 1. ', '\n## 2. '),
+    ]
+    for rel, start, end in specs:
+        t = rd(os.path.join(SKILL_DIR, rel))
+        try:
+            sec = t[t.index(start):t.index(end, t.index(start) + len(start))]
+        except ValueError:
+            bad.append('%s：找不到 %s 段' % (rel, start.strip()))
+            continue
+        cited = set(LEDGER_ID_RE.findall(sec))
+        missing = sorted(ids - cited)
+        if missing:
+            bad.append('%s 的 %s 段少引用：%s' % (rel, start.strip(), '、'.join(missing[:8])))
+    return bad
+
+
 def script_rows():
     """解析 04 §1 配套脚本表：返回 [(位置, 脚本名)]，只收脚本格里的文件名。"""
     t = rd(os.path.join(SKILL_DIR, 'references', '04-技能维护规范.md'))
@@ -248,7 +355,8 @@ READ_PATH = ['SKILL.md', 'references/00-入口路由.md']
 # 工具书单份上限，防止它们悄悄变胖。
 FILE_CAP = {'references/01-教案生成要求.md': 30 * 1024,
             'references/02-教学设计细则.md': 26 * 1024,
-            'references/07-备课调研.md': 25 * 1024}
+            'references/07-备课调研.md': 25 * 1024,
+            'references/09-检查台账.md': 16 * 1024}
 TOC_MARK = '**目录**：'
 
 
@@ -333,8 +441,8 @@ def main():
     idx_p = os.path.join(ws, '教学/网络资源/教学资源取件手册.md')
     if os.path.isfile(prompt_p):
         pt = rd(prompt_p)
-        check('提示词含 00/01/02/06/08 正文',
-              all(body('references/' + r) in pt for r in ['00-入口路由.md', '01-教案生成要求.md', '02-教学设计细则.md', '06-课件修改与排版.md', '08-备课调研.md']))
+        check('提示词含 00/01/02/06/08/09 正文',
+              all(body('references/' + r) in pt for r in ['00-入口路由.md', '01-教案生成要求.md', '02-教学设计细则.md', '06-课件修改与排版.md', '08-备课调研.md', '09-检查台账.md']))
     else:
         check('提示词生成物存在', False, prompt_p)
     check('教学研究参考.md＝03',
@@ -410,7 +518,7 @@ def main():
         check('目录与标题一致 ' + os.path.basename(rel), toc == hs,
               '目录 %d 条 / 标题 %d 条' % (len(toc), len(hs)))
 
-    print('== 10. 开读字数上限（开读两份 <= 40KB；01 <= 30KB、02 <= 26KB、07 <= 25KB）==')
+    print('== 10. 字数上限（开读两份 <= 40KB；01 <= 30KB、02 <= 26KB、07 <= 25KB、09 <= 16KB）==')
     total = 0
     detail = []
     for rel in READ_PATH:
@@ -441,12 +549,12 @@ def main():
     check('负边界「不用于」在描述内', '不用于' in desc)
     check('描述不夹脚本名或 references/ 路径', ('.py' not in desc) and ('references/' not in desc))
 
-    print('== 13. 阅读指路覆盖 01—08 ==')
+    print('== 13. 阅读指路覆盖 01—09 ==')
     t00 = rd(os.path.join(SKILL_DIR, 'references', '00-入口路由.md'))
     m03 = re.search(r'^### 0\.3 [^\n]*\n', t00, re.M)
     sec03 = t00[m03.end():].split('\n## 1.', 1)[0] if m03 else ''
-    miss_tab = [k for k in ['01', '02', '03', '04', '05', '06', '07', '08'] if (k + ' §') not in sec03 and (k + '（') not in sec03 and k not in sec03]
-    check('01—08 都在阅读指路里', not miss_tab, '缺：' + ','.join(miss_tab))
+    miss_tab = [k for k in ['01', '02', '03', '04', '05', '06', '07', '08', '09'] if (k + ' §') not in sec03 and (k + '（') not in sec03 and k not in sec03]
+    check('01—09 都在阅读指路里', not miss_tab, '缺：' + ','.join(miss_tab))
 
     print('== 14. 三档标记（约束类 >= 50 处）==')
     tiers = 0
@@ -462,6 +570,12 @@ def main():
     miss_count = ['check_consistency.py 未找到 ITEM_COUNT'] if not n else item_count_missing(n)
     check('文档声明的 check_consistency 项数＝ITEM_COUNT(%d)' % n,
           bool(n) and not miss_count, '；'.join(miss_count[:3]))
+
+    print('== 16. 检查台账 09 ==')
+    lp = ledger_problems()
+    check('台账编号唯一、每号有触发点和落点、机器项点名脚本', not lp, '；'.join(lp[:4]))
+    lr = ledger_reference_problems()
+    check('台账引用号都存在；00 §1 与 SKILL §3.1 引用同一批号', not lr, '；'.join(lr[:4]))
 
     bad = [n for n, ok, _ in RESULTS if not ok]
     print('')

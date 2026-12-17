@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 # 从技能 references 的 01/02 拼装工作区可复制提示词（唯一生成物，勿手工改）。
-# 版本：v2.7（2026-12-16）  用法：python build_lesson_prompt.py
+# 版本：v2.8（2026-12-17）  用法：python build_lesson_prompt.py
 # v2.5：提示词正文在 01/02/06 之前并入 references/00-入口路由.md（先定入口再走主干）。
 # v2.7：纳入 references/08-备课调研.md（新授课/复习课新调研；07留在技能内给练习课旧流程）。
+# v2.8：纳入 references/09-检查台账.md（G1—G8 唯一检查出处；不并入 07/04）。
 # 技能版本号从 SKILL.md frontmatter 自动读取，禁止在本脚本内写死。
 import os, re, sys
 NL = chr(10)
@@ -69,11 +70,13 @@ head = [
     "",
     "> 用途：作为后续生成任意九年级物理课时教案的可复用提示词。",
     "> 版本：v" + ver + "（本文件由 build_lesson_prompt.py 自动生成，请勿手工修改）",
-    "> 源文件：技能 references/00-入口路由.md ＋ 01-教案生成要求.md ＋ 08-备课调研.md ＋ 02-教学设计细则.md ＋ 06-课件修改与排版.md",
+    "> 源文件：技能 references/00-入口路由.md ＋ 09-检查台账.md ＋ 01-教案生成要求.md ＋ 08-备课调研.md ＋ 02-教学设计细则.md ＋ 06-课件修改与排版.md",
     "> 状态：与本文件冲突时，以技能 SKILL.md 与 references 为准。",
     "",
 ]
 body_txt = ("## 入口路由（先看这里）" + NL + NL + body("references/00-入口路由.md") + NL + NL
+             + "## 检查台账（G1—G8；唯一检查出处）" + NL + NL
+             + body("references/09-检查台账.md") + NL + NL
              + body("references/01-教案生成要求.md") + NL + NL
              + "## 备课调研（新授课／复习课）" + NL + NL
              + body("references/08-备课调研.md") + NL + NL
