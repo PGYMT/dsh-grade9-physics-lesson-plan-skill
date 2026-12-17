@@ -828,6 +828,12 @@ def structure_tests():
     _ok('台账：缺落点能抓出', any('落点' in p for p in cs.ledger_problems(head + '| J01 | 测试 | G1 | 人读 | |' + NL)))
     _ok('台账：机器项没有脚本落点能抓出', any('机器项' in p for p in cs.ledger_problems(head + '| J01 | 测试 | G1 | 机器 | lesson.json |' + NL)))
     _ok('台账：引用号和 00/SKILL 同批校验当前通过', not cs.ledger_reference_problems())
+    _ok('台账：人读项落点没回执能抓出', any('人读' in p for p in cs.ledger_problems(head + '| J01 | 测试 | G1 | 人读 | md 六、教学过程 |' + NL)))
+    _ok('台账：逐 G 对照当前通过', not cs.ledger_gate_problems())
+    _s00 = cs._gate_section('references/00-入口路由.md', '## 1. ', '## 2. ')
+    _ssk = cs._gate_section('SKILL.md', '### 3.1 ', '### 3.2 ')
+    _bad00 = (_s00 or '').replace('J01', 'J98', 1)
+    _ok('台账：把 J01 从 G1 挪走能抓出', bool(cs.ledger_gate_problems(route_section=_bad00, skill_section=_ssk)))
 
 
 def render_tests(root):

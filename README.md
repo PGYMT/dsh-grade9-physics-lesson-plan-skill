@@ -1,6 +1,6 @@
 # dsh-grade9-physics-lesson-plan-skill
 
-> 版本：v9.9.0
+> 版本：v9.9.1
 
 九年级物理教案生成 Skill，基于希沃白板 `.enbx` 或类似课件生成/修改教案。本仓库是技能文件的**权威源**（`SKILL.md` + `references/01–09` + 本说明）；运行入口 `~/.dsh/skills/generate-9th-grade-physics-lesson-plan` 在 Windows 下是指向本仓库本地克隆的目录联接（Linux/WSL 为软链）。
 
@@ -58,6 +58,8 @@
 ## 版本记录
 
 完整变更记录见仓库根 CHANGELOG.md（04 §6 只留指针）。高层里程碑：
+
+- v9.9.1：审查小修——新写主流程／入口 C 的适用范围、练习／讲评 J49 条件行、J17 触发点改 G4／G6／G7、J32 逐页状态写严、check_structure 加逐 G 对照与人读回执落点校验；
 
 - v9.9.0：检查清单转检查台账（09，J01—J48）；主流程改 8 步、G1—G8 闸门；build_docx 内嵌 check_lesson 失败返回非零；01/02 去重，09 成唯一检查出处；check_structure 增台账校验；工作区提示词纳入 09。
 

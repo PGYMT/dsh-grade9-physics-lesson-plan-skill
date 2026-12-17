@@ -8,7 +8,7 @@
   2. 脚本名单三处一致：check_deps.py 的 WS_SCRIPTS＋SKILL_SCRIPTS、references/04 的脚本表与校验清单、scripts/dist/ 文件。
   3. SKILL.md §5 索引表指向的文件都存在。
   4. 正文与工作区生成物一致：教案生成要求提示词.md 含 00/01/02/06/08/09 正文；教学研究参考.md＝03；
-     教学资源取件手册.md＝05、网络资源参考价值评价维度.md＝07。
+     教学资源取件手册.md＝05。
   5. scripts/dist/ 各副本与源文件逐字节一致（工作区脚本、技能内脚本）；板书脚本的工作区投影与技能内一致。
   6. 技能根两个新脚本（check_research.py、check_lesson.py）存在，且在 04 与 DEPENDENCIES 有登记。
   7. 正文中的「文件 §节号」交叉引用目标存在；跳过 04 变更记录与 README 版本记录。
@@ -21,7 +21,7 @@
  13. 阅读指路覆盖 references/01—09。
  14. 三档标记（约束类 >= 50 处）。
  15. 文档声明的 check_consistency 项数＝脚本 ITEM_COUNT（防“改了 7 项、文档还写 6 项”）。
- 16. 09 检查台账：编号唯一、每号有触发点与落点、机器项点名脚本；引用的号都存在；00 §1 与 SKILL §3.1 引用同一批号。
+ 16. 09 检查台账：编号唯一、每号有触发点与落点、机器项点名脚本；引用的号都存在；00 §1 与 SKILL §3.1 引用同一批号、逐 G 的触发位一致。
 
 用法：
   python scripts/check_structure.py [--workspace DIR]
@@ -262,9 +262,70 @@ def ledger_problems(text=None):
             problems.append('%s：方式须为 机器／人读／机器＋人读，实际 %s' % (ident, method))
         if not landing or landing in ('—', '-', '待定') or len(landing) < 4:
             problems.append('%s：落点空或太短' % ident)
-        if '机器' in method and not re.search(r'(check_contract|check_consistency|check_lesson|build_docx|render_docx_check)', landing):
+        if '机器' in method and not re.search(r'(check_contract|check_consistency|check_lesson|check_research|build_docx|render_docx_check)', landing):
             problems.append('%s：机器项落点没有点名脚本项' % ident)
+        if '人读' in method and '回执' not in landing and '交付回复' not in landing:
+            problems.append('%s：人读项落点没有写回执／交付回复' % ident)
     return problems
+
+
+GATE_NAMES = ['G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7', 'G8']
+
+
+def ledger_gate_sets(text=None):
+    """由 09 的触发时点列得到 G1—G8 每一闸的检查号集合。"""
+    out = {g: set() for g in GATE_NAMES}
+    for ident, cells in ledger_table(text) or []:
+        if len(cells) != 5:
+            continue
+        for g in re.findall(r'G[1-8]', cells[2]):
+            out[g].add(ident)
+    return out
+
+
+def flow_gate_sets(section_text):
+    """从 00 §1 或 SKILL §3.1 的八步表行，取每步引用的 J 号。"""
+    out = {g: set() for g in GATE_NAMES}
+    for line in section_text.splitlines():
+        m = re.match(r'\|\s*([1-8])\s*\|', line)
+        if not m:
+            continue
+        out['G' + m.group(1)].update(LEDGER_ID_RE.findall(line))
+    return out
+
+
+def _gate_section(rel, start, end):
+    t = rd(os.path.join(SKILL_DIR, rel))
+    try:
+        return t[t.index(start):t.index(end, t.index(start) + len(start))]
+    except ValueError:
+        return None
+
+
+def ledger_gate_problems(route_section=None, skill_section=None):
+    """逐 G 比对：09 的触发位必须等于 00 §1 与 SKILL §3.1 每步的检查号集合。"""
+    gm = ledger_gate_sets()
+    if not any(gm.values()):
+        return ['读不到 09 的触发点']
+    bad = []
+    for g in GATE_NAMES:
+        if not gm[g]:
+            bad.append('09 没有检查挂在 %s' % g)
+    specs = [('references/00-入口路由.md', '## 1. ', '## 2. ', route_section),
+             ('SKILL.md', '### 3.1 ', '### 3.2 ', skill_section)]
+    for rel, start, end, given in specs:
+        sec = given if given is not None else _gate_section(rel, start, end)
+        if sec is None:
+            bad.append('%s：找不到 %s 段' % (rel, start.strip()))
+            continue
+        fm = flow_gate_sets(sec)
+        for g in GATE_NAMES:
+            if fm[g] != gm[g]:
+                extra = sorted(fm[g] - gm[g])
+                missing = sorted(gm[g] - fm[g])
+                bad.append('%s %s 与 09 不一致（多：%s；少：%s）' % (
+                    rel, g, '、'.join(extra) or '无', '、'.join(missing) or '无'))
+    return bad
 
 
 def ledger_reference_problems():
@@ -350,7 +411,7 @@ def doc_table_names():
 READ_BUDGET = 40 * 1024
 # DSH 技能目录里每条描述最多显示 500 字符（截到 497 再加 ...），这里留 17 字余量。
 DESC_MAX = 480
-# 开读＝技能一启动就要读完的三份；01/02 是写正文、交稿时才按节查的工具书，不计开读。
+# 开读＝技能一启动就要读完的两份（SKILL＋00）；01/02 是写正文、交稿时才按节查的工具书，不计开读。
 READ_PATH = ['SKILL.md', 'references/00-入口路由.md']
 # 工具书单份上限，防止它们悄悄变胖。
 FILE_CAP = {'references/01-教案生成要求.md': 30 * 1024,
@@ -576,6 +637,8 @@ def main():
     check('台账编号唯一、每号有触发点和落点、机器项点名脚本', not lp, '；'.join(lp[:4]))
     lr = ledger_reference_problems()
     check('台账引用号都存在；00 §1 与 SKILL §3.1 引用同一批号', not lr, '；'.join(lr[:4]))
+    lg = ledger_gate_problems()
+    check('逐 G 对照：09 触发点＝00 §1＝SKILL §3.1', not lg, '；'.join(lg[:4]))
 
     bad = [n for n, ok, _ in RESULTS if not ok]
     print('')
